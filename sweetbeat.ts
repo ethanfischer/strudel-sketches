@@ -9,17 +9,17 @@ const one = s("nicechord")
      .speed("<-1 1>")
      .orbit(0);
 
-const beat2a = "<.95>";
-const two_a = s("nicechord")
-     .begin(beat2a)
+const beat2a = "<[.93 .97] .95 .95 .97 .95 .95 .95 .95>";
+const two_a = begin(beat2a)
+     .s("nicechord")
      .end(beat2a.add(length))
      .gain(0.45)
      .speed("<-1>")
      .orbit(0);
 
-const beat2b = "<.05>";
-const two_b = s("nicechord")
-     .begin(beat2b)
+const beat2b = "<[.05 .05] .05 .05 .05 .05 .05 .05 .05>";
+const two_b = begin(beat2b)
+     .s("nicechord")
      .end(beat2b.add(length))
      .gain(1)
      .hpf(300)
@@ -27,9 +27,9 @@ const two_b = s("nicechord")
      .speed("<1>");
 
 const length3 = .3;
-const beat3 = `< .05 >`;
-const three = s("nicechord5")
-    .begin(beat3)
+const beat3 = `<.05>`;
+const three = begin(beat3)
+    .s("nicechord5")
     .end(beat3.add(length3))
     .gain(1.25)
     .speed("<1>")
@@ -55,3 +55,15 @@ $bassdrum: s(bassdrum)
          .gain(1.5)
          .lpf(100)
          .duckorbit(0);
+
+const hihat = arrange([64, "-"], [256, "<- hh>"]);
+_$hihat: sound(hihat).bank("RolandMC303")
+         .release(.01)
+         .decay(.10)
+         .gain(0.02)
+         .lpf(3000);
+
+const clap = arrange([60, "-"], [4, "<- - cp ->"], [256, "<- ->"]);
+$clap: s(clap)
+    .bank("AlesisHR16")
+    .lpf(1000)

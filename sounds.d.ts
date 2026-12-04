@@ -21,6 +21,7 @@ type MySound =
   | "shiba_raw"
   | "shopbell"
   | "splat"
+  | "tamborine"
   | "typewriterkey"
   | "veggiechop"
   | "waterdroplet"

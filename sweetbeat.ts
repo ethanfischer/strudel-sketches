@@ -1,3 +1,4 @@
+samples('github:ethanfischer/strudel-samples')
 setcpm(180)
 
 const length = .05;
@@ -9,7 +10,7 @@ const one = s("nicechord")
      .speed("<-1 1>")
      .orbit(0);
 
-const beat2a = "<[.93 .97] .95 .95 .97 .95 .95 .95 .95>";
+const beat2a = "<.95 .95 .95 .95 .95 .95 .95 .95>";
 const two_a = begin(beat2a)
      .s("nicechord")
      .end(beat2a.add(length))
@@ -17,7 +18,7 @@ const two_a = begin(beat2a)
      .speed("<-1>")
      .orbit(0);
 
-const beat2b = "<[.05 .05] .05 .05 .05 .05 .05 .05 .05>";
+const beat2b = "<.05 .05 .05 .05 .05 .05 .05 .05>";
 const two_b = begin(beat2b)
      .s("nicechord")
      .end(beat2b.add(length))
@@ -32,6 +33,7 @@ const three = begin(beat3)
     .s("nicechord5")
     .end(beat3.add(length3))
     .gain(1.25)
+    .vibrato("<16>")
     .speed("<1>")
     .orbit(0);
 
@@ -67,3 +69,10 @@ const clap = arrange([60, "-"], [4, "<- - cp ->"], [256, "<- ->"]);
 $clap: s(clap)
     .bank("AlesisHR16")
     .lpf(1000)
+
+$tamborine: s("tamborine")
+            .loopAt(8)
+            .late(2)
+            .hpf(18000)
+            .vibrato("<4>")
+            //.delay("<1.25:1.25>")

@@ -3,8 +3,8 @@ const cpm = 70
 setcpm(cpm)
 
 const p1 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
-const p2 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
-const pad = arrange([8, p1], [8, p2]);
+//const p2 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
+const pad = arrange([8, p1], [8, p1], [8, p1], [8, p1], [8, p1], [8, "~"], [8, "~"]);
 $pad: pad
         .s("gm_pad_warm")
         .attack(2)
@@ -15,10 +15,12 @@ $pad: pad
 
 const bp1 = stack(note("c3"));
 const bp2 = stack(note("ab2"));
-const bassPad = arrange([8, bp1], [8, bp2])
+const bp3 = stack(note("f2"));
+const bp4 = stack(note("bb2"));
+const bassPad = arrange([8, bp1], [8, bp2], [8, "~"],[8, bp1], [8, bp2], [8, bp3], [8, bp4])
 $bassPad: bassPad
             .s("gm_pad_warm")
-            .attack(1.5)
+            .attack(0.25)
             .release(1.5)
             .apply(jungle)
             .delay(.4)
@@ -27,7 +29,9 @@ $bassPad: bassPad
 
 const m1 = note("d5 eb5 bb4 g4");
 const m2 = note("[c5 bb4 eb4 f4 ab4 g4 c4 eb4]/2");
-const monkeyooh = arrange([8, m1], [8, m2]);
+const m3 = note("[ab4 g4 bb4 f4 ab4 g4 c4 eb4]/2");
+const m4 = note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2");
+const monkeyooh = arrange([8, m1], [8, m2], [8, "~"], [8, m1], [8, m2], [8, m3], [8, m4]);
 $monkeyooh: monkeyooh
             .attack(.05)
             .decay(.05)
@@ -38,10 +42,10 @@ $monkeyooh: monkeyooh
             .fmh(1.01)
             .pan(sine.slow(2))
 
-const cycles = 64+12;
+const cycles = 32;
 const riseSecs = cycles * 60 / cpm;  
-const riseSemitones = 32;
-const rising = note("g8")
+const riseSemitones = 24;
+const rising = note("[c8 ~]/2")
             .s("gm_string_ensemble_2")
             .bandf(1200) 
             .bandq(1.5)
@@ -54,6 +58,4 @@ const rising = note("g8")
             .slow(riseSecs);
 
 $rising: rising;
-$rising2: rising.late(riseSecs/4)
 $rising3: rising.late(riseSecs/2)
-$rising4: rising.late(riseSecs - (riseSecs/4))

@@ -18,3 +18,16 @@ setcpm(90/4)
 //    .apply(falling)
 //    .room(.25)
 //    .roomsize(200)
+
+_$horn: note("e2*6")
+        .s("saw")
+        .lpf(1)
+        .lpattack("<.20>")
+        .lpdecay("<.20>")
+        .lpsustain("<.001>")
+        .lpenv("<12>")
+
+        // .lpdecay(1)
+        // .lpsustain(2)
+        // .lprelease(2)
+

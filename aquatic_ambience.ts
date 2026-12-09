@@ -47,20 +47,15 @@ const riseSecs = cycles * 60 / cpm;
 const riseSemitones = 14;
 const risingEffects = (p: Pattern) => p
             .s("gm_string_ensemble_2")
-            .bandf(1200) 
+            .bandf(2000) 
             .bandq(1.5)
-            .attack(cycles)
-            //.vibrato("10:.3")
+            .attack(4)
             .tremolo(12)
-            .tremolodepth(.5)
+            .tremolodepth(.4)
             .tremoloshape("square")
-            //.decay(cycles)
-            .sustain(0)
-            .release(0)
             .penv(riseSemitones)
             .pattack(riseSecs)
             .slow(cycles);
 
-$rising: note("db7").apply(risingEffects);
-$rising2: note("bb6").apply(risingEffects);
-            
+$rising: note("db7").apply(risingEffects).pan(0)
+$rising2: note("bb6").apply(risingEffects).pan(1);

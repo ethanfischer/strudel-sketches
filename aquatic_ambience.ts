@@ -1,5 +1,6 @@
 const jungle = (p: Pattern) => p.snes().delaytime(.25).delayfeedback(.55)
-setcpm(70)
+const cpm = 70
+setcpm(cpm)
 
 const p1 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
 const p2 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
@@ -18,7 +19,7 @@ const bassPad = arrange([8, bp1], [8, bp2])
 $bassPad: bassPad
             .s("gm_pad_warm")
             .attack(1.5)
-            .release(2)
+            .release(1.5)
             .apply(jungle)
             .delay(.4)
             .lpf(200)
@@ -37,19 +38,22 @@ $monkeyooh: monkeyooh
             .fmh(1.01)
             .pan(sine.slow(2))
 
-const rising = note("g7")
+const cycles = 64+12;
+const riseSecs = cycles * 60 / cpm;  
+const riseSemitones = 32;
+const rising = note("g8")
             .s("gm_string_ensemble_2")
-            .bandf(2319) //1319 is e6
-            .bpenv(10/ 12) // 10 semi tones (param is in ocataves so divide by 12)
-            .bpattack(16)
-            .bandq(8)
-            .attack(6)
-            .decay(12)
+            .bandf(1200) 
+            .bandq(1.5)
+            .attack(12)
+            .decay(riseSemitones - (riseSemitones/4))
             .sustain(0)
             .release(0)
-            .penv(16)
-            .pattack(16)
-            .slow(16);
+            .penv(riseSemitones)
+            .pattack(riseSecs)
+            .slow(riseSecs);
 
 $rising: rising;
-$rising2: rising.late(6)
+$rising2: rising.late(riseSecs/4)
+$rising3: rising.late(riseSecs/2)
+$rising4: rising.late(riseSecs - (riseSecs/4))

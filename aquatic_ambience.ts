@@ -2,9 +2,10 @@ const jungle = (p: Pattern) => p.snes().delaytime(.25).delayfeedback(.55)
 const cpm = 75 
 setcpm(cpm)
 
-const p1 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
-//const p2 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
-const pad = arrange([8, p1], [8, p1], [8, p1], [8, p1], [8, p1], [8, "~"], [8, "~"]);
+const p1 = stack(note("eb5").gain(.4), note("g5").gain(.7), note("d6"));
+const p2 = stack(note("c5").gain(.4), note("eb5").gain(.7), note("bb5")); //t 0:34
+const p3 = stack(note("eb5").gain(.4), note("f5").gain(.7), note("bb5")); //t 0:34
+const pad = arrange([8, p1], [8, p1], [8, p1], [8, p1], [8, p1], [8, p2], [8, p3]);
 $pad: pad
         .s("gm_pad_warm")
         .attack(2)
@@ -16,7 +17,7 @@ $pad: pad
 const bp1 = stack(note("c3"));
 const bp2 = stack(note("ab2"));
 const bp3 = stack(note("f2"));
-const bp4 = stack(note("bb2"));
+const bp4 = stack(note("d3"));
 const bassPad = arrange([8, bp1], [8, bp2], [8, "~"],[8, bp1], [8, bp2], [8, bp3], [8, bp4])
 $bassPad: bassPad
             .s("gm_pad_warm")

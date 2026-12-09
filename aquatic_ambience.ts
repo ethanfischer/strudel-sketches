@@ -17,7 +17,7 @@ const bp2 = stack(note("ab2"));
 const bassPad = arrange([8, bp1], [8, bp2])
 $bassPad: bassPad
             .s("gm_pad_warm")
-            .attack(2)
+            .attack(1.5)
             .release(2)
             .apply(jungle)
             .delay(.4)
@@ -37,3 +37,19 @@ $monkeyooh: monkeyooh
             .fmh(1.01)
             .pan(sine.slow(2))
 
+const rising = note("g7")
+            .s("gm_string_ensemble_2")
+            .bandf(2319) //1319 is e6
+            .bpenv(10/ 12) // 10 semi tones (param is in ocataves so divide by 12)
+            .bpattack(16)
+            .bandq(8)
+            .attack(6)
+            .decay(12)
+            .sustain(0)
+            .release(0)
+            .penv(16)
+            .pattack(16)
+            .slow(16);
+
+$rising: rising;
+$rising2: rising.late(6)

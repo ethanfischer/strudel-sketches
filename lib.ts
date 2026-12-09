@@ -6,6 +6,11 @@ declare global {
     interface Pattern {
         /** For each cycle, the pattern changed by one of the functions, at random: pat.oneOf(p => p.fast(2), p => p.rev()) */
         oneOf(...changes: ((p: Pattern) => Pattern)[]): Pattern;
+        /**
+         * Near to the SNES sound chip: a lower sample rate, a soft top (the chip smooths each sample) and a short
+         * echo. Set an effect again after it to change it: pat.snes().delay(.6)
+         */
+        snes(): Pattern;
     }
     /**
      * Calls make once for each cycle, with the cycle number, and plays the pattern that it returns for that cycle.
@@ -16,6 +21,13 @@ declare global {
 
 Pattern.prototype.oneOf = function (...changes: ((p: Pattern) => Pattern)[]) {
     return randcat(...changes.map(change => change(this)));
+};
+
+Pattern.prototype.snes = function () {
+    // Strudel applies lpf before coarse, so the lpf does not remove the noise from coarse. With coarse(2), the noise
+    // is above 19 kHz and you do not hear it. coarse(3) holds each value for 3 samples: 16 kHz at 48 kHz.
+    // No crush: BRR keeps the quiet parts clean and adds noise to the loud parts, and crush does the opposite.
+    return this.coarse(3).lpf(5000).delay(.35).delaytime(.18).delayfeedback(.45);
 };
 
 globalThis.eachCycle = make => {

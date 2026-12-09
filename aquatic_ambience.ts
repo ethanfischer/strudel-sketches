@@ -1,5 +1,5 @@
 const jungle = (p: Pattern) => p.snes().delaytime(.25).delayfeedback(.55)
-const cpm = 70
+const cpm = 75 
 setcpm(cpm)
 
 const p1 = stack(note("d6"), note("g5").gain(.7), note("eb5").gain(.4));
@@ -42,20 +42,25 @@ $monkeyooh: monkeyooh
             .fmh(1.01)
             .pan(sine.slow(2))
 
-const cycles = 32;
+const cycles = 23;
 const riseSecs = cycles * 60 / cpm;  
-const riseSemitones = 24;
-const rising = note("[c8 ~]/2")
+const riseSemitones = 14;
+const risingEffects = (p: Pattern) => p
             .s("gm_string_ensemble_2")
             .bandf(1200) 
             .bandq(1.5)
-            .attack(12)
-            .decay(riseSemitones - (riseSemitones/4))
+            .attack(cycles)
+            //.vibrato("10:.3")
+            .tremolo(12)
+            .tremolodepth(.5)
+            .tremoloshape("square")
+            //.decay(cycles)
             .sustain(0)
             .release(0)
             .penv(riseSemitones)
             .pattack(riseSecs)
-            .slow(riseSecs);
+            .slow(cycles);
 
-$rising: rising;
-$rising3: rising.late(riseSecs/2)
+$rising: note("db7").apply(risingEffects);
+$rising2: note("bb6").apply(risingEffects);
+            

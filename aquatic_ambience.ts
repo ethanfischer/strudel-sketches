@@ -1,5 +1,5 @@
 const jungle = (p: Pattern) => p.snes().delaytime(.25).delayfeedback(.55)
-const cpm = 75 
+const cpm = 72 
 setcpm(cpm)
 
 const p1 = stack(note("eb5").gain(.4), note("g5").gain(.7), note("d6"));
@@ -42,21 +42,29 @@ $monkeyooh: monkeyooh
             .fm(1)
             .fmh(1.01)
             .pan(sine.slow(2))
+            .fadeIn(4)
 
-const cycles = 23;
+const cycles = 23.5;
 const riseSecs = cycles * 60 / cpm;  
 const riseSemitones = 14;
+const section = (p: Pattern) => stack(
+    p.tremolo(11.9).tremolophase(0).add(note(-.18)),
+    p.tremolo(12.3).tremolophase(.3),
+    p.tremolo(13.9).tremolophase(.7).add(note(.18))
+).gain(.5)
 const risingEffects = (p: Pattern) => p
+            .apply(section)
             .s("gm_string_ensemble_2")
             .bandf(2000) 
-            .bandq(1.5)
+            .bandq(5)
             .attack(4)
-            .tremolo(12)
-            .tremolodepth(.4)
-            .tremoloshape("square")
             .penv(riseSemitones)
             .pattack(riseSecs)
-            .slow(cycles);
+            .slow(cycles)
+const rising = arrange([1, note("db7")], [.34, "-"], [1, note("db7")])
+const rising2 = arrange([1, note("db7")], [.333, "-"], [1, note("db7")])
 
-$rising: note("db7").apply(risingEffects).pan(0)
-$rising2: note("bb6").apply(risingEffects).pan(1);
+$rising: rising.apply(risingEffects).pan(0);
+$rising2: rising2.apply(risingEffects).pan(1);
+
+//all(x => x.fadeIn(2));

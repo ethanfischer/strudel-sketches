@@ -68,8 +68,3 @@ const rising2 = arrange([22, riseR], [10, "-"], [22, riseR], [2, "-"])
 
 $rising: rising.apply(risingEffects).pan(0);
 $rising2: rising2.apply(risingEffects).pan(1);
-
-//3.6k
-//3.9k
-
-//all(x => x.fadeIn(2));

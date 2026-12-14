@@ -55,16 +55,26 @@ const section = (p: Pattern) => stack(
 const risingEffects = (p: Pattern) => p
             .apply(section)
             .s("gm_string_ensemble_2")
-            .bandf(2000) 
-            .bandq(5)
+            //.hpf(3000) 
             .attack(4)
             .penv(riseSemitones)
             .pattack(riseSecs)
             .slow(cycles)
-const rising = arrange([1, note("db7")], [.34, "-"], [1, note("db7")])
-const rising2 = arrange([1, note("db7")], [.333, "-"], [1, note("db7")])
+            .gain(.2)
+const rising = arrange([1, note("a6")], [.34, "-"], [1, note("a6")])
+const rising2 = arrange([1, note("b6")], [.333, "-"], [1, note("b6")])
+const rising3 = arrange([1, freq(3500)], [.333, "-"], [1, freq(3500)])
 
 $rising: rising.apply(risingEffects).pan(0);
 $rising2: rising2.apply(risingEffects).pan(1);
+$rising3: rising3.apply(section)
+            .s("gm_string_ensemble_2")
+            //.hpf(5000) 
+            .attack(4)
+            .slow(cycles)
+            .gain(.2)
+
+//3.6k
+//3.9k
 
 //all(x => x.fadeIn(2));

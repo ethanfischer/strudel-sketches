@@ -12,10 +12,14 @@ declare global {
          */
         snes(): Pattern;
         /**
-         * Fades the pattern in over the first cycles of the song. A note that lasts after the fade gets a longer
-         * attack. Call it last, after .slow() and .fast(): it reads the note times as they are at that point.
+         * Fades the pattern in and then out, again and again: pat.fade(8, 2, .1) does it every 8 cycles.
+         * In arrange, give it the length of the section: arrange([8, verse.fade(8)], [4, chorus])
+         * Each note gets its volume when it starts, so one long note does not fade.
+         * @param cycles the length of one fade in and out
+         * @param fadeInCycles how many of these cycles fade in. After them, the pattern is at its loudest. Default: 0
+         * @param endVolume the volume at the end, from 0 to 1. Default: 12 dB less for each 24 cycles (.25 is -12 dB)
          */
-        fadeIn(cycles: number): Pattern;
+        fade(cycles: number, fadeInCycles?: number, endVolume?: number): Pattern;
     }
     /**
      * Calls make once for each cycle, with the cycle number, and plays the pattern that it returns for that cycle.
@@ -32,25 +36,15 @@ Pattern.prototype.snes = function () {
     // Strudel applies lpf before coarse, so the lpf does not remove the noise from coarse. With coarse(2), the noise
     // is above 19 kHz and you do not hear it. coarse(3) holds each value for 3 samples: 16 kHz at 48 kHz.
     // No crush: BRR keeps the quiet parts clean and adds noise to the loud parts, and crush does the opposite.
-    return this.coarse(3).lpf(5000).delay(.35).delaytime(.18).delayfeedback(.45);
+    return this.coarse(3).lpf(5000).delay(.35).delaytime(.25).delayfeedback(.55);
 };
 
-Pattern.prototype.fadeIn = function (cycles: number) {
-    if (!(cycles >= 0)) throw new Error(`fadeIn(${cycles}): cycles must be 0 or more`);
-    // Strudel gives each note one gain and one attack, at the note start. So a note that ends inside the fade gets a
-    // lower gain, and a note that lasts after the fade gets an attack until the fade ends. Notes that start after the
-    // fade do not change, so fadeIn(0) does nothing.
-    return this.withHaps((haps: any[], state: any) => haps.map(hap => {
-        const start = hap.whole.begin.valueOf();
-        if (start >= cycles) return hap;
-        if (hap.whole.end.valueOf() <= cycles)
-            return hap.withValue((v: any) => ({ ...v, gain: (v.gain ?? .8) * start / cycles })); // .8: Strudel's default gain
-        // The scheduler sends the tempo with each query. The display asks for notes without it.
-        const cps = state.controls._cps;
-        // TODO(human)
-        const seconds = (cycles - start) / cps;
-        return hap.withValue((v: any) => ({ ...v, attack: Math.max(v.attack ?? 0, seconds) }));
-    }));
+Pattern.prototype.fade = function (cycles: number, fadeInCycles = 0, endVolume = .25 ** (cycles / 24)) {
+    const volume = (cycle: number) =>
+        cycle < fadeInCycles ? cycle / fadeInCycles : endVolume ** ((cycle - fadeInCycles) / (cycles - fadeInCycles));
+    // The saw counts from 0 up to cycles, then starts again. mul keeps a postgain that the pattern already has, so you
+    // can also put one fade on top of another.
+    return this.mul(postgain(saw.range(0, cycles).slow(cycles).fmap(volume)));
 };
 
 globalThis.eachCycle = make => {

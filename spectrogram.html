@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>spectrogram</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #111; color: #fff; font: 13px monospace; overflow: hidden; }
+    body { display: flex; flex-direction: column; }
+    #bar, #readout { padding: 6px 12px; background: #000; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+    #readout { justify-content: space-between; min-height: 18px; color: #bbb; white-space: pre; }
+    #box { color: #fff; }
+    label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+    button, select { font: inherit; color: #fff; background: #222; border: 1px solid #555; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+    button:hover { border-color: #00FFD6; }
+    button:disabled { opacity: .4; cursor: default; }
+    :focus-visible { outline: 2px solid #00FFD6; outline-offset: 1px; }
+    input { accent-color: #00FFD6; }
+    #play { min-width: 70px; }
+    #status { color: #00FFD6; margin-left: auto; }
+    #status.error { color: #FF4FD8; }
+    #plot { flex: 1; position: relative; min-height: 0; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px;
+      color: #00FFD6; cursor: pointer; background: none; border: 0; border-radius: 0; }
+    .dropping #plot { outline: 2px dashed #00FFD6; outline-offset: -6px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <button id="open">Open…</button>
+    <input id="file" type="file" accept="audio/*" hidden>
+    <button id="play" title="space" disabled>Play</button>
+    <label title="l"><input type="checkbox" id="loop" checked> Loop</label>
+    <label title="i: compare the box with the full recording"><input type="checkbox" id="isolate" checked> Isolate</label>
+    <label title="b: makes a quiet box louder, at most 24 dB"><input type="checkbox" id="boost" checked> Boost</label>
+    <button id="zoom" title="z" disabled>Zoom to box</button>
+    <button id="fit" title="f" disabled>Show all</button>
+    <label title="A long window separates notes that are close in pitch. A short one shows when they start.">Window
+      <select id="window">
+        <option value="2048">short: exact timing</option>
+        <option value="4096">medium short</option>
+        <option value="8192" selected>medium</option>
+        <option value="16384">medium long</option>
+        <option value="32768">long: exact pitch</option>
+      </select>
+    </label>
+    <label title="Move it to the right to see quieter sounds">Detail <input type="range" id="range" min="30" max="100" value="65"></label>
+    <span id="status"></span>
+  </div>
+  <div id="plot">
+    <canvas id="canvas"></canvas>
+    <button id="empty">Drop a recording here, or click to open one</button>
+  </div>
+  <div id="readout"><span id="box"></span><span id="mouse"></span></div>
+
+  <script type="module">
+    // Drag a box on the spectrogram and hear only the sound in it. The sound work is in spectrogram-dsp.mjs.
+    const $ = id => document.getElementById(id)
+    const canvas = $('canvas'), g = canvas.getContext('2d')
+    const LEFT = 62, TOP = 22 // the note axis and the time axis
+    const LOWEST = 20 // Hz
+    const clamp = (x, low, high) => Math.max(low, Math.min(high, x))
+
+    function status(text, isError = false) {
+      $('status').textContent = text
+      $('status').classList.toggle('error', isError)
+    }
+    addEventListener('error', e => status(e.message, true))
+    addEventListener('unhandledrejection', e => status(e.reason?.message ?? String(e.reason), true))
+
+    let recording = null // { name, key, duration, rate }
+    let view = null // what you see: { t0, t1, f0, f1 }, in seconds and Hz
+    let box = null // what you hear: the same fields
+    let cursor = 0 // where Play starts when there is no box
+    let mouse = null
+
+    const worker = new Worker('spectrogram-dsp.mjs', { type: 'module' })
+    worker.onerror = e => status('spectrogram-dsp.mjs: ' + (e.message ?? 'did not load'), true)
+    worker.onmessage = ({ data }) => ({ image: onImage, audio: onAudio, loudest: onLoudest })[data.type](data)
+    let lastId = 0
+
+    // ---- Places on the screen ----
+
+    let width = 0, height = 0 // of the picture, without the axes
+    const xOf = t => LEFT + (t - view.t0) / (view.t1 - view.t0) * width
+    const tOf = x => view.t0 + (x - LEFT) / width * (view.t1 - view.t0)
+    const yOf = f => TOP + Math.log(view.f1 / f) / Math.log(view.f1 / view.f0) * height
+    const fOf = y => view.f1 * (view.f0 / view.f1) ** ((y - TOP) / height)
+
+    // The names that Strudel uses: c4 is 60
+    const names = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b']
+    const midiOf = f => 69 + 12 * Math.log2(f / 440)
+    const freqOf = midi => 440 * 2 ** ((midi - 69) / 12)
+    const noteOf = midi => names[(midi % 12 + 12) % 12] + (Math.floor(midi / 12) - 1)
+    const seconds = (t, digits = 2) => t < 60 ? t.toFixed(digits)
+      : Math.floor(t / 60) + ':' + (t % 60).toFixed(digits).padStart(digits ? digits + 3 : 2, '0')
+
+    // ---- The picture ----
+
+    // From quiet to loud. Each step is lighter than the one before, so lighter always means louder.
+    const ramp = [[0, 0, 0], [5, 32, 46], [8, 78, 94], [10, 138, 138], [20, 212, 184], [224, 255, 247]]
+    const colors = Array.from({ length: 256 }, (_, i) => {
+      const at = i / 255 * (ramp.length - 1), k = Math.min(Math.floor(at), ramp.length - 2)
+      return ramp[k].map((c, j) => c + (ramp[k + 1][j] - c) * (at - k))
+    })
+    let loudest = null // the highest level in the recording. The colors end there.
+    let shown = null, next = null // pictures: the last full one, and the one that the worker makes now
+
+    let imageTimer = null
+    function requestImage() {
+      clearTimeout(imageTimer)
+      imageTimer = setTimeout(() => {
+        if (!recording || width < 2 || height < 2) return
+        const id = ++lastId, w = Math.round(width), h = Math.round(height)
+        next = { id, ...view, width: w, height: h, levels: new Uint8Array(w * h), canvas: new OffscreenCanvas(w, h), columns: 0 }
+        worker.postMessage({ type: 'image', id, ...view, width: w, height: h, window: Number($('window').value) })
+      }, 40)
+    }
+
+    function onImage({ id, x, levels }) {
+      if (id !== next?.id) return
+      next.levels.set(levels, x * next.height)
+      const columns = levels.length / next.height
+      paint(next, x, columns)
+      next.columns = x + columns
+      if (next.columns === next.width) {
+        shown = next
+        next = null
+      }
+      draw()
+    }
+
+    function onLoudest(data) {
+      if (data.id !== recording?.id) return
+      loudest = data.loudest
+      if (next) paint(next, 0, next.width)
+      if (shown) paint(shown, 0, shown.width)
+      draw()
+    }
+
+    // The worker sends columns, and each column goes from the top to the bottom
+    function paint(picture, x0, columns) {
+      const pixels = new ImageData(columns, picture.height)
+      const top = loudest ?? 220, bottom = top - $('range').value * 255 / 120
+      for (let x = 0; x < columns; x++) {
+        for (let y = 0; y < picture.height; y++) {
+          const level = picture.levels[(x0 + x) * picture.height + y]
+          const color = colors[Math.round(clamp((level - bottom) / (top - bottom), 0, 1) * 255)]
+          const at = (y * columns + x) * 4
+          pixels.data[at] = color[0]; pixels.data[at + 1] = color[1]; pixels.data[at + 2] = color[2]; pixels.data[at + 3] = 255
+        }
+      }
+      picture.canvas.getContext('2d').putImageData(pixels, x0, 0)
+    }
+
+    let drawing = false
+    function draw() {
+      if (drawing) return
+      drawing = true
+      requestAnimationFrame(() => { drawing = false; drawNow() })
+    }
+
+    function drawNow() {
+      const dpr = devicePixelRatio
+      g.setTransform(dpr, 0, 0, dpr, 0, 0)
+      g.fillStyle = '#111'
+      g.fillRect(0, 0, LEFT + width, TOP + height)
+      if (!recording) return
+
+      g.save()
+      g.beginPath(); g.rect(LEFT, TOP, width, height); g.clip()
+      // A picture of another view moves to its place in this view, until the worker sends the new one
+      for (const p of [shown, next]) {
+        if (p) g.drawImage(p.canvas, xOf(p.t0), yOf(p.f1), xOf(p.t1) - xOf(p.t0), yOf(p.f0) - yOf(p.f1))
+      }
+      drawBox()
+      g.restore()
+      drawNotes()
+      drawTimes()
+
+      const at = position()
+      const x = xOf(at ?? (box ? -1 : cursor))
+      if (x >= LEFT && x <= LEFT + width) {
+        g.fillStyle = '#fff'
+        g.fillRect(x - .5, TOP, at === null ? 1 : 2, height)
+      }
+      if (at !== null) {
+        // With no box, the view follows the sound
+        if (!box && at > view.t1 && !drag) moveView(at - view.t0, 1)
+        draw()
+      }
+    }
+
+    function drawBox() {
+      if (!box) return
+      const x0 = xOf(box.t0), x1 = xOf(box.t1), y0 = yOf(box.f1), y1 = yOf(box.f0)
+      if ($('isolate').checked) { // what you do not hear is darker
+        g.fillStyle = '#0009'
+        g.beginPath()
+        g.rect(LEFT, TOP, width, height)
+        g.rect(x0, y0, x1 - x0, y1 - y0)
+        g.fill('evenodd')
+      }
+      g.strokeStyle = '#FF4FD8'
+      g.lineWidth = 2
+      g.strokeRect(x0, y0, x1 - x0, y1 - y0)
+      g.fillStyle = '#fff'
+      for (const x of [x0, x1]) for (const y of [y0, y1]) g.fillRect(x - 3, y - 3, 6, 6)
+    }
+
+    // A piano on its side: a line at each c, and the names of all notes when there is space for them
+    function drawNotes() {
+      g.font = '11px monospace'
+      g.textBaseline = 'middle'
+      g.textAlign = 'right'
+      const space = height / (midiOf(view.f1) - midiOf(view.f0))
+      for (let midi = Math.ceil(midiOf(view.f0)); midi <= midiOf(view.f1); midi++) {
+        const y = yOf(freqOf(midi)), name = noteOf(midi), isC = midi % 12 === 0
+        if (space >= 3) {
+          g.fillStyle = name[1] === 'b' ? '#000' : '#2c2c2c'
+          g.fillRect(LEFT - 14, y - space / 2 + .5, 13, space - 1)
+        }
+        if (isC) {
+          g.fillStyle = '#ffffff30'
+          g.fillRect(LEFT, y, width, 1)
+        }
+        if ((isC || space >= 12) && y > TOP + 5) {
+          g.fillStyle = isC ? '#fff' : '#999'
+          g.fillText(name, LEFT - 18, y)
+        }
+      }
+    }
+
+    function drawTimes() {
+      g.textAlign = 'left'
+      const step = [.01, .02, .05, .1, .2, .5, 1, 2, 5, 10, 20, 30, 60, 120, 300].find(s => s / (view.t1 - view.t0) * width >= 70) ?? 600
+      for (let i = Math.ceil(view.t0 / step); i * step <= view.t1; i++) {
+        const x = xOf(i * step)
+        g.fillStyle = '#666'
+        g.fillRect(x, TOP - 7, 1, 7)
+        g.fillStyle = '#bbb'
+        g.fillText(seconds(i * step, step < .1 ? 2 : step < 1 ? 1 : 0), x + 4, TOP / 2)
+      }
+    }
+
+    function drawReadout() {
+      const range = (f0, f1) => `${noteOf(Math.round(midiOf(f0)))} – ${noteOf(Math.round(midiOf(f1)))}  (${Math.round(f0)} – ${Math.round(f1)} Hz)`
+      $('box').textContent = !recording ? '' : box
+        ? `box  ${seconds(box.t0)} – ${seconds(box.t1)}  (${(box.t1 - box.t0).toFixed(2)} s)   ${range(box.f0, box.f1)}${boosted > 1.05 && playing ? `   +${(20 * Math.log10(boosted)).toFixed(0)} dB` : ''}`
+        : 'Drag a box to hear only the sound in it. Drag on an axis to take all notes or all times.'
+      let text = ''
+      if (recording && mouse && mouse.x >= LEFT && mouse.y >= TOP) {
+        const t = tOf(mouse.x), f = fOf(mouse.y), midi = Math.round(midiOf(f))
+        text = `${seconds(t)}   ${noteOf(midi)}   ${f.toFixed(f < 100 ? 1 : 0)} Hz`
+        if (shown) {
+          const x = Math.floor((t - shown.t0) / (shown.t1 - shown.t0) * shown.width)
+          const y = Math.floor(Math.log(shown.f1 / f) / Math.log(shown.f1 / shown.f0) * shown.height)
+          const level = x >= 0 && x < shown.width && y >= 0 && y < shown.height ? shown.levels[x * shown.height + y] : null
+          if (level !== null) text += `   ${(level * 120 / 255 - 120).toFixed(0).padStart(4)} dB`
+        }
+      }
+      $('mouse').textContent = text
+    }
+
+    // ---- The view ----
+
+    function setView(to) {
+      const highest = recording.rate / 2
+      const time = clamp(to.t1 - to.t0, .05, recording.duration)
+      const octaves = clamp(Math.log2(to.f1 / to.f0), .5, Math.log2(highest / LOWEST))
+      const t0 = clamp(to.t0, 0, recording.duration - time)
+      const f0 = clamp(to.f0, LOWEST, highest / 2 ** octaves)
+      view = { t0, t1: t0 + time, f0, f1: f0 * 2 ** octaves }
+      requestImage()
+      changed()
+    }
+    const moveView = (time, ratio) => setView({ t0: view.t0 + time, t1: view.t1 + time, f0: view.f0 * ratio, f1: view.f1 * ratio })
+    const fit = () => setView({ t0: 0, t1: recording.duration, f0: 27.5, f1: 10000 })
+    function zoomToBox() {
+      if (!box) return
+      const time = (box.t1 - box.t0) * .5, ratio = 2 ** .5
+      setView({ t0: box.t0 - time, t1: box.t1 + time, f0: box.f0 / ratio, f1: box.f1 * ratio })
+    }
+
+    // Two fingers move the view. A pinch (or Cmd or Ctrl and the wheel) zooms the time, and on the note axis the notes.
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault()
+      if (!recording) return
+      if (!e.ctrlKey && !e.metaKey) {
+        return moveView(e.deltaX / width * (view.t1 - view.t0), (view.f0 / view.f1) ** (e.deltaY / height))
+      }
+      const zoom = Math.exp(clamp(e.deltaY, -50, 50) * .01)
+      if (e.offsetX < LEFT || e.altKey) {
+        const f = fOf(e.offsetY)
+        setView({ ...view, f0: f * (view.f0 / f) ** zoom, f1: f * (view.f1 / f) ** zoom })
+      } else {
+        const t = tOf(e.offsetX)
+        setView({ ...view, t0: t + (view.t0 - t) * zoom, t1: t + (view.t1 - t) * zoom })
+      }
+    }, { passive: false })
+
+    // ---- The box ----
+
+    function setBox(to) {
+      box = to && {
+        t0: clamp(Math.min(to.t0, to.t1), 0, recording.duration - .02),
+        t1: clamp(Math.max(to.t0, to.t1), .02, recording.duration),
+        f0: clamp(Math.min(to.f0, to.f1), LOWEST, recording.rate / 2),
+        f1: clamp(Math.max(to.f0, to.f1), LOWEST, recording.rate / 2),
+      }
+      if (box) box.t1 = Math.max(box.t1, box.t0 + .02)
+      changed()
+    }
+    function moveBox(time, ratio) {
+      time = clamp(time, -box.t0, recording.duration - box.t1)
+      ratio = clamp(ratio, LOWEST / box.f0, recording.rate / 2 / box.f1)
+      setBox({ t0: box.t0 + time, t1: box.t1 + time, f0: box.f0 * ratio, f1: box.f1 * ratio })
+    }
+
+    // What is under the mouse: an axis, an edge or a corner of the box, the inside of the box, or nothing ('new')
+    function gripAt(x, y) {
+      if (x < LEFT) return { notes: true }
+      if (y < TOP) return { times: true }
+      if (!box) return { new: true }
+      const x0 = xOf(box.t0), x1 = xOf(box.t1), y0 = yOf(box.f1), y1 = yOf(box.f0), near = 6
+      if (x < x0 - near || x > x1 + near || y < y0 - near || y > y1 + near) return { new: true }
+      const grip = {}
+      if (Math.abs(x - x1) <= near) grip.t1 = true
+      else if (Math.abs(x - x0) <= near) grip.t0 = true
+      if (Math.abs(y - y0) <= near) grip.f1 = true
+      else if (Math.abs(y - y1) <= near) grip.f0 = true
+      return Object.keys(grip).length ? grip : { inside: true }
+    }
+    function cursorFor(grip) {
+      const time = grip.t0 || grip.t1, note = grip.f0 || grip.f1
+      if (time && note) return Boolean(grip.t0) === Boolean(grip.f1) ? 'nwse-resize' : 'nesw-resize'
+      return time ? 'ew-resize' : note ? 'ns-resize' : grip.inside ? 'move' : grip.notes ? 'row-resize' : grip.times ? 'col-resize' : 'crosshair'
+    }
+
+    let drag = null
+    canvas.addEventListener('pointerdown', e => {
+      if (!recording || e.button !== 0) return
+      canvas.setPointerCapture(e.pointerId)
+      drag = { x: e.offsetX, y: e.offsetY, grip: gripAt(e.offsetX, e.offsetY), box, moved: false }
+    })
+    canvas.addEventListener('pointermove', e => {
+      mouse = { x: e.offsetX, y: e.offsetY }
+      if (!recording) return
+      drawReadout()
+      if (!drag) return canvas.style.cursor = cursorFor(gripAt(mouse.x, mouse.y))
+      if (!drag.moved && Math.hypot(mouse.x - drag.x, mouse.y - drag.y) < 4) return
+      drag.moved = true
+      const { grip } = drag
+      const t = tOf(clamp(mouse.x, LEFT, LEFT + width)), f = fOf(clamp(mouse.y, TOP, TOP + height))
+      if (grip.notes) setBox({ t0: view.t0, t1: view.t1, f0: fOf(drag.y), f1: f })
+      else if (grip.times) setBox({ t0: tOf(drag.x), t1: t, f0: view.f0, f1: view.f1 })
+      else if (grip.new) setBox({ t0: tOf(drag.x), t1: t, f0: fOf(drag.y), f1: f })
+      else {
+        box = drag.box
+        if (grip.inside) moveBox(tOf(mouse.x) - tOf(drag.x), fOf(mouse.y) / fOf(drag.y))
+        else setBox({ ...box, ...(grip.t0 && { t0: t }), ...(grip.t1 && { t1: t }), ...(grip.f0 && { f0: f }), ...(grip.f1 && { f1: f }) })
+        if (on) requestAudio() // the sound follows the box
+      }
+    })
+    canvas.addEventListener('pointerup', e => {
+      if (!drag) return
+      const { moved, grip } = drag
+      drag = null
+      if (moved) return play()
+      if (grip.inside) return play(tOf(e.offsetX))
+      setBox(null)
+      cursor = clamp(tOf(e.offsetX), 0, recording.duration)
+      if (on) play()
+    })
+    canvas.addEventListener('pointercancel', () => { drag = null })
+    canvas.addEventListener('pointerleave', () => { mouse = null; drawReadout() })
+
+    // ---- The sound ----
+
+    const audio = new AudioContext()
+    let on = false // Play was pressed, and Stop was not
+    let playing = null // { source, gain, t0, duration, offset, startedAt }
+    let boosted = 1
+    let rendering = null, wanted = null // the request that the worker has, and the last one after it
+
+    function play(from = null) {
+      on = true
+      audio.resume()
+      requestAudio(from)
+      changed()
+    }
+
+    function stop() {
+      on = false
+      wanted = null
+      fadeOut()
+      changed()
+    }
+
+    function fadeOut() {
+      if (!playing) return
+      const { source, gain } = playing
+      playing = null
+      gain.gain.setTargetAtTime(0, audio.currentTime, .005)
+      source.stop(audio.currentTime + .04)
+    }
+
+    // One request at a time, so the sound changes while you drag and does not wait until you stop
+    function requestAudio(from = null) {
+      wanted = box
+        ? { t0: box.t0, t1: box.t1, band: $('isolate').checked ? [box.f0, box.f1] : null, from, loops: true }
+        : { t0: Math.min(cursor, recording.duration - .02), t1: recording.duration, band: null, from, loops: false }
+      if (!rendering) sendWanted()
+    }
+    function sendWanted() {
+      rendering = wanted && { ...wanted, type: 'audio', id: ++lastId }
+      wanted = null
+      if (!rendering) return
+      worker.postMessage(rendering)
+    }
+
+    function onAudio({ id, t0, t1, band, from, loops, left, right, peak }) {
+      if (id !== rendering?.id) return
+      sendWanted()
+      if (!on) return
+
+      // The new sound continues at the same time in the recording, if it has that time
+      const now = from ?? position()
+      const offset = now !== null && now >= t0 && now < t1 ? now - t0 : 0
+      fadeOut()
+      const buffer = audio.createBuffer(2, left.length, recording.rate)
+      buffer.copyToChannel(left, 0)
+      buffer.copyToChannel(right, 1)
+      const source = new AudioBufferSourceNode(audio, { buffer, loop: loops && $('loop').checked })
+      const gain = new GainNode(audio, { gain: 0 })
+      boosted = band && $('boost').checked && peak > 0 ? clamp(.5 / peak, 1, 10 ** (24 / 20)) : 1
+      gain.gain.setTargetAtTime(boosted, audio.currentTime, .005)
+      source.connect(gain).connect(audio.destination)
+      source.start(0, offset)
+      playing = { source, gain, t0, duration: buffer.duration, offset, startedAt: audio.currentTime }
+      source.onended = () => { if (playing?.source === source) stop() }
+      changed()
+    }
+
+    // The time in the recording that you hear now, or null
+    function position() {
+      if (!playing) return null
+      const { source, t0, duration, offset, startedAt } = playing
+      const t = offset + Math.max(0, audio.currentTime - startedAt - (audio.outputLatency || 0))
+      return t0 + (source.loop ? t % duration : Math.min(t, duration))
+    }
+
+    // ---- Open a recording ----
+
+    async function open(file) {
+      stop()
+      status('reading ' + file.name + '…')
+      const decoded = await audio.decodeAudioData(await file.arrayBuffer())
+        .catch(() => { throw new Error('The browser cannot play ' + file.name) })
+      const left = decoded.getChannelData(0), right = decoded.getChannelData(decoded.numberOfChannels > 1 ? 1 : 0)
+      const id = ++lastId
+      worker.postMessage({ type: 'sound', id, left, right, rate: decoded.sampleRate })
+      recording = { id, name: file.name, key: file.name + ':' + file.size, duration: decoded.duration, rate: decoded.sampleRate }
+      shown = next = loudest = rendering = box = null
+      cursor = 0
+      $('empty').hidden = true
+      for (const id of ['play', 'fit']) $(id).disabled = false
+      document.title = file.name
+      fit()
+      const saved = JSON.parse(localStorage.getItem('spectrogram') ?? 'null')
+      if (saved?.key === recording.key) {
+        setView(saved.view)
+        setBox(saved.box)
+      }
+      status(file.name)
+    }
+
+    async function choose(file) {
+      if (!file) return
+      await open(file)
+      await store('readwrite', files => files.put(file, 'last'))
+    }
+
+    // The browser keeps the last recording, so it is still there after a reload
+    async function store(mode, request) {
+      const database = await new Promise((resolve, reject) => {
+        const opening = indexedDB.open('spectrogram', 1)
+        opening.onupgradeneeded = () => opening.result.createObjectStore('files')
+        opening.onsuccess = () => resolve(opening.result)
+        opening.onerror = () => reject(opening.error)
+      })
+      return new Promise((resolve, reject) => {
+        const asked = request(database.transaction('files', mode).objectStore('files'))
+        asked.onsuccess = () => resolve(asked.result)
+        asked.onerror = () => reject(asked.error)
+      })
+    }
+
+    // ---- Buttons and keys ----
+
+    let saveTimer = null
+    function changed() {
+      $('play').textContent = on ? 'Stop' : 'Play'
+      $('zoom').disabled = !box
+      drawReadout()
+      draw()
+      clearTimeout(saveTimer)
+      saveTimer = setTimeout(() => {
+        if (recording) localStorage.setItem('spectrogram', JSON.stringify({ key: recording.key, view, box }))
+      }, 300)
+    }
+
+    const soundChanged = () => { if (on) requestAudio(); draw() }
+    $('open').onclick = $('empty').onclick = () => $('file').click()
+    $('file').onchange = e => choose(e.target.files[0])
+    $('play').onclick = () => on ? stop() : play()
+    $('zoom').onclick = zoomToBox
+    $('fit').onclick = fit
+    $('loop').onchange = () => { if (playing && box) soundChanged() }
+    $('isolate').onchange = $('boost').onchange = soundChanged
+    $('window').onchange = requestImage
+    $('range').oninput = () => { if (shown) paint(shown, 0, shown.width); draw() }
+    // The keys of the page do not go to the button or the list that you used last
+    $('bar').addEventListener('change', e => e.target.blur())
+    $('bar').addEventListener('click', e => { if (e.detail > 0) e.target.closest('button')?.blur() })
+
+    const semitone = 2 ** (1 / 12)
+    const keys = {
+      ' ': () => on ? stop() : play(),
+      l: () => $('loop').click(),
+      i: () => $('isolate').click(),
+      b: () => $('boost').click(),
+      z: zoomToBox,
+      f: fit,
+      Escape: () => { stop(); setBox(null) },
+      // The box goes one semitone up or down, or by its own length to the left or right
+      ArrowUp: () => step(0, semitone),
+      ArrowDown: () => step(0, 1 / semitone),
+      ArrowLeft: () => step(-1, 1),
+      ArrowRight: () => step(1, 1),
+    }
+    function step(lengths, ratio) {
+      if (!box) return
+      moveBox(lengths * (box.t1 - box.t0), ratio)
+      play()
+    }
+    addEventListener('keydown', e => {
+      if (!recording || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('button, select, input')) return
+      const action = keys[e.key]
+      if (!action) return
+      e.preventDefault()
+      action()
+    })
+
+    addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dropping') })
+    addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping') })
+    addEventListener('drop', e => {
+      e.preventDefault()
+      document.body.classList.remove('dropping')
+      choose(e.dataTransfer.files[0])
+    })
+
+    new ResizeObserver(() => {
+      const { clientWidth, clientHeight } = $('plot')
+      canvas.width = clientWidth * devicePixelRatio
+      canvas.height = clientHeight * devicePixelRatio
+      width = clientWidth - LEFT
+      height = clientHeight - TOP
+      if (recording) requestImage()
+      drawNow()
+    }).observe($('plot'))
+
+    const last = await store('readonly', files => files.get('last'))
+    if (last && !recording) await open(last)
+  </script>
+</body>
+</html>

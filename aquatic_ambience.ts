@@ -3,11 +3,17 @@ import { rise } from "./synths/rising_synth";
 
 const cpm = 75 
 setcpm(cpm)
+all(x => x.early(56))
 
 const pad = arrange([24, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(24)],
                     [16, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(16)], 
                     [8, (stack(note("c5").gain(.4), note("eb5").gain(.5), note("bb5").gain(.5))).fade(8)],
-                    [8, (stack(note("eb5").gain(.4), note("f5").gain(.5), note("bb5").gain(.5))).fade(8)]);
+                    [8, (stack(note("eb5").gain(.4), note("f5").gain(.5), note("bb5").gain(.5))).fade(8)],
+                    [8, (stack(note("eb4").gain(.4), note("g4").gain(.5), note("d5").gain(.5))).fade(8)], //45s
+                    [8, (stack(note("c4").gain(.4), note("eb4").gain(.5), note("bb4").gain(.5))).fade(8)],
+                    [8, (stack(note("eb4").gain(.4), note("g4").gain(.5), note("d5").gain(.5))).fade(8)],
+                    [8, (stack(note("c4").gain(.4), note("eb4").gain(.5), note("bb4").gain(.5))).fade(8)],
+);
 
 const monkeyooh = arrange([8, (note("d5 eb5 bb4 g4"))],
                           [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))],
@@ -15,7 +21,10 @@ const monkeyooh = arrange([8, (note("d5 eb5 bb4 g4"))],
                           [8, (note("d5 eb5 bb4 g4"))],
                           [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))],
                           [8, (note("[ab4 g4 bb4 f4 ab4 g4 c4 eb4]/2"))],
-                          [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))])
+                          [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))],
+                          [16,"~"],
+                          [16,"~"],
+);
 
 const bassPad = arrange(
                      [8, (note("c3").slow(8))],
@@ -24,10 +33,32 @@ const bassPad = arrange(
                      [8, (note("c3").slow(8))],
                      [8, (note("ab2").slow(8))],
                      [8, (note("f2").slow(8))],
-                     [8, (note("d3").slow(8))]);
+                     [8, (note("d3").slow(8))],
+                     [8, (note("c3").slow(8))], //
+                     [8, (note("ab2").slow(8))],
+                     [8, (note("c3").slow(8))],
+                     [8, (note("ab2").slow(8))],
+);
 
-const rising = "<13@24 22@32>";
-const rising2 = "<11@22 -@2 20@32>";
+const rising = "<13@24 22@32 -@128>";
+const rising2 = "<11@22 -@2 20@32 -@128>";
+
+
+const tamborine = arrange(
+                     [56, "~"],
+                     [8, (n("<x!4 -!12>*4"))],
+                     [8, (n("<x!4 -!12>*4"))],
+                     [8, (n("<x!4 -!12>*4"))],
+                     [8, (n("<x!4 -!12>*4"))],
+);
+
+const bass = arrange(
+                [56, "~"],
+                [8, note("<c3 c3 c2 c2 c1 c1 c4 c4>*4")],
+                [8, note("<ab2 ab2 ab1 ab1 ab0 ab0 ab3 ab3>*4")],
+                [8, note("<c3 c3 c2 c2 c1 c1 c4 c4>*4")],
+                [8, note("<ab2 ab2 ab1 ab1 ab0 ab0 ab3 ab3>*4")],
+);
 
 $pad: pad
         .s("gm_pad_warm")
@@ -57,3 +88,18 @@ $bassPad: bassPad
 
 $rising: rising.apply(rise(96.85, cpm)).gain(.085).pan(0);
 $rising2: rising2.apply(rise(97.34, cpm)).gain(.05).pan(1);
+
+$tamborine: tamborine.s("tambourine2").pan("<.2 .7 .2 .7>*4")
+
+$bass: bass
+            .sound("sine")
+            .attack(0)
+            .decay(.1)
+            .sustain(.1)
+            .release(.1)
+            //.lpf("200")
+            //.resonance(10)
+            .fm(2)
+            .fmh(.5)
+
+//S$test: freq()

@@ -26,14 +26,8 @@ const bassPad = arrange(
                      [8, (note("f2").slow(8))],
                      [8, (note("d3").slow(8))]);
 
-const rising = arrange([24, "x/24"],
-                       [8, "-"],
-                       [24, "x/24"]);
-
-const rising2 = arrange([22, "x/22"],
-                        [10, "-"],
-                        [22, "x/22"],
-                        [2, "-"]);
+const rising = "<13@24 22@32>";
+const rising2 = "<11@22 -@2 20@32>";
 
 $pad: pad
         .s("gm_pad_warm")
@@ -61,6 +55,5 @@ $bassPad: bassPad
             .release(.3)
             .snes()
 
-$rising: rising.apply(rise(96.85, 13, 24, cpm)).gain(.085).pan(0);
-$rising2: rising2.apply(rise(97.34, 11, 22, cpm)).gain(.05).pan(1);
-
+$rising: rising.apply(rise(96.85, cpm)).gain(.085).pan(0);
+$rising2: rising2.apply(rise(97.34, cpm)).gain(.05).pan(1);

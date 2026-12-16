@@ -52,6 +52,14 @@ const tamborine = arrange(
                      [8, (n("<x!4 -!12>*4"))],
 );
 
+const open_hihat = arrange(
+                [56, "~"],
+                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
+                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
+                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
+                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
+);
+
 const bass = arrange(
                 [56, "~"],
                 [8, note("<c3 c3 c2 c2 c1 c1 c4 c4>*4")],
@@ -59,6 +67,8 @@ const bass = arrange(
                 [8, note("<c3 c3 c2 c2 c1 c1 c4 c4>*4")],
                 [8, note("<ab2 ab2 ab1 ab1 ab0 ab0 ab3 ab3>*4")],
 );
+
+
 
 $pad: pad
         .s("gm_pad_warm")
@@ -89,7 +99,15 @@ $bassPad: bassPad
 $rising: rising.apply(rise(96.85, cpm)).gain(.085).pan(0);
 $rising2: rising2.apply(rise(97.34, cpm)).gain(.05).pan(1);
 
-$tamborine: tamborine.s("tambourine2").pan("<.2 .7 .2 .7>*4")
+$tamborine: tamborine.s("tambourine")
+                .decay(.1)
+                .sustain(.2)
+                .pan("<.9 .1 .9 .1>*4")
+                .gain("<.8 .4 .6 .3>*4")
+                .hpf(2000)
+
+$uhh: open_hihat.bank("BossDR550")
+                .lpf(800)
 
 $bass: bass
             .sound("sine")

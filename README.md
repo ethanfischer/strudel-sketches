@@ -18,6 +18,19 @@ You can also paste a sketch into strudel.cc and press Ctrl+Enter.
 
 `lib.ts` has helpers for all sketches, for example `eachCycle` (calls a function once per cycle, so a counter in it works) and `pat.oneOf(f, g)` (one of the changes, at random, for each cycle). The dev page runs it before each sketch, and a change to it plays the sketch again. To use a sketch on strudel.cc, copy it with `<leader>my` (or open `http://localhost:8001/<file>?bundle`): the copy has `lib.ts` in front.
 
+`synths/` has sounds that a sketch can import. A file there exports a function that changes a pattern, and a sketch uses it with `.apply`:
+
+```ts
+// synths/soft_sine.ts
+export const softSine = (p: Pattern) => p.s('sine').attack(.1);
+
+// in a sketch
+import { softSine } from "./synths/soft_sine"; // no .ts at the end
+$: note("c3 e3").apply(softSine)
+```
+
+A file in `synths/` can import another one with `"./name"`. Strudel itself has no `import`: the dev page loads the files, and the copy for strudel.cc has their code in it. Use 'single quotes' in these files, as in `lib.ts`.
+
 ## nvim
 
 `<leader>mp` saves and plays the file, like Ctrl+Enter. If no dev page is open for the file, it opens one in your browser. `<leader>mm` stops all dev pages, like Ctrl+. `<leader><leader>` plays the file when its dev page does not play, and stops it when it plays. `<leader>mb` lists the drum banks that have all the sounds in the `s("...")` strings of the paragraph (`banks.json`). Move in the list (`j`, `k`, `/name`), and the paragraph plays with the bank on that line. Enter keeps the bank, and Esc or `q` puts back the bank that you had. Undo (`u`) also puts it back. `<leader>my` copies the file as JavaScript, to paste into strudel.cc. `<leader>ml` opens or closes a split with the log of the dev pages: `console.log` in the sketch, errors, and play and stop (`nvim.lua`). While a dev page plays, nvim highlights the mini-notation that plays now, like the boxes in the browser editor. The highlight group is `StrudelActive` (default: a link to `IncSearch`). The highlights move with your edits. If the buffer has changes that you did not save when the page plays, the highlights stop until the next play.

@@ -11,7 +11,7 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { join, extname, resolve, sep } from 'node:path'
+import { join, extname, resolve, sep, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stripTypeScriptTypes } from 'node:module'
 
@@ -36,6 +36,23 @@ function inside(dir, path) {
   const full = resolve(dir, '.' + path)
   if (full !== dir && !full.startsWith(dir + sep)) throw Object.assign(new Error('outside ' + dir), { code: 'ENOENT' })
   return full
+}
+
+// For strudel.cc, which has no import: the files that the code imports (before), and the code with its import lines as
+// comments. Each file is there once, after the files that it imports itself, in a function, so only its exports come out.
+// dev.html does the same in the page.
+async function inlineImports(code, path, done = new Set()) {
+  const importLine = /^import\s*\{[^}]*\}\s*from\s*(['"])(.+?)\1;?/gm
+  let before = ''
+  for (const m of code.matchAll(importLine)) {
+    const imported = resolve(dirname(path), m[2] + '.ts')
+    if (done.has(imported)) continue
+    done.add(imported)
+    const file = await inlineImports(stripTypeScriptTypes(await readFile(imported, 'utf8')), imported, done)
+    const names = [...file.code.matchAll(/^export (?:const|let|function) (\w+)/gm)].map(e => e[1]).join(', ')
+    before += `${file.before}const { ${names} } = (() => {\n${file.code.replace(/^export /gm, '')}\nreturn { ${names} };\n})();\n`
+  }
+  return { before, code: code.replace(importLine, lines => lines.replace(/^/gm, '// ')) }
 }
 
 // The log of the dev pages (POST /log): the last lines, and the requests that wait for new lines (GET /log)
@@ -124,9 +141,10 @@ createServer(async (req, res) => {
       body = stripTypeScriptTypes(body.toString())
       type = 'text/javascript'
     }
-    // ?bundle: lib.ts in front of the sketch, so the copy has the helpers on strudel.cc
+    // ?bundle: lib.ts and the imported files in front of the sketch, so the copy has the helpers on strudel.cc
     if (new URL(req.url, 'http://x').searchParams.has('bundle')) {
-      body = stripTypeScriptTypes(await readFile(join(root, 'lib.ts'), 'utf8')) + '\n' + body
+      const { before, code } = await inlineImports(body.toString(), served)
+      body = stripTypeScriptTypes(await readFile(join(root, 'lib.ts'), 'utf8')) + '\n' + before + code
     }
     res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' })
     res.end(body)

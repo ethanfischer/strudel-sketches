@@ -49,7 +49,7 @@ const tamborine = arrange(
                      [8, (n("<x!4 -!12>*4"))],
 );
 
-const open_hihat = arrange(
+const breath = arrange(
                 [56, "~"],
                 [8, s("<- - - - pink - - - - - - - - - - ->*4")],
                 [8, s("<- - - - pink - - - - - - - - - - ->*4")],
@@ -59,11 +59,13 @@ const open_hihat = arrange(
 
 const bass = arrange(
                 [56, "~"],
-                [8, note("<c3 c3 c3 c1 g3 c1 c4 [c4, c2]>*4 ")],
-                [8, note("<ab2 ab2 ab2 ab0 eb3 ab0 ab4 [ab4, ab2]>*4")],
-                [8, note("<c3 c3 c3 c1 g3 c1 c4 c2>*4 ")], //TODO; abstract this into above
-                [8, note("<ab2 ab2 ab2 ab0 eb3 ab0 ab4 ab3>*4")],
+                [8, note("c1*4 ")],
+                [8, note("<ab0!6 ab1 ab1>*4")],
+                [8, note("c1*4 ")],
+                [8, note("<ab0!6 ab1 ab1>*4")],
 );
+
+arrange([56, "~"], [8, note("c1*4")])
 
 const drone = arrange(
                 [56, "~"],
@@ -113,26 +115,38 @@ $tamborine: tamborine.s("tambourine")
                 .gain("<.8 .4 .6 .3>*4")
                 .hpf(2000)
 
-$uhh: open_hihat
-    .clip(5).attack(.03).release(.1)
-    .lpf(1500).ftype("24db").gain(.5)
+$breath: breath
+    .clip(4).attack(.03).release(.1)
+    .set("265:6.6:0.7, 480:12:.4, 675:16.9:.4, 712:17.8:.5, 760:19:.7, 990:24.8:.9, 1100:27.5:.7, 1625:40:.5".as("bpf:bpq:gain"))
+    .ftype("24db")
+    .postgain(2)
 
 const bassTones = [
     [1, .25, 0, .1, .28],
     [.45, .7, .8, .8, .14, .18, .05, .09, .1],
     [.67, 1, .22, .2, .14, .1, .25, .09, .28, .25, .09],
     [1],
+    [0,1,0,0,0,0,0,.7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.045, .04, .05, .055, .035, .035, .045, .03]
 ];
 
-$bass: bass
-    .sound("user")
-    .partials("<0 0 0 1 0 2 3 3>*4".fmap(i => bassTones[i]))
-    .decay(.1)
-    .sustain("<.2!7 .5>*4")
-    .release(.1)
-    .gain("<.2 .16 .22 .3 .15 .3 .3 .2>*4")
-    .delay(.3).delaytime(.2).delayfeedback(.3).orbit(2) // its own echo
-    ._compare();
+// Moves a list from a higher note down to c1
+const spread = (list: number[], n: number) => list.flatMap(v => [...Array(n - 1).fill(0), v]);
+
+const waves = [
+    spread([1, 1.1, 0, .1, .07], 4),
+    spread([1, .3, .1, .1, .08], 4),
+    spread([1, .16, 0, .1, .15], 4),
+    bassTones[1],
+    spread([.5, .35, 1, .09, .5, .2, .28, .055, .05, .12, .06, 0, .03, .025, .06, .04], 2),
+    bassTones[2],
+    spread([1], 8),
+    bassTones[4]];
+
+$waves: bass
+    .s("user")
+    .partials("<0 1 2 3 4 5 6 7>*4".fmap(i => waves[i]))
+    .decay(.2).sustain(.2).release(.05)
+    .gain("<.22 .16 .24 .45 .22 .45 .3 .5>*4");
 
 $drone: drone
     .s("square").lpf(2000)

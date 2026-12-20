@@ -1,5 +1,6 @@
 // Your samples (strudel-samples), for completion in s("...") and .sound("..."). dev.mjs writes this file.
 type MySound =
+  | "aquatic_bsectionbeginning"
   | "bell"
   | "bite_record_stop"
   | "brass_chord"

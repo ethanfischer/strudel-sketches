@@ -202,10 +202,12 @@
 
     // play and stop from the editor (POST /play, POST /stop), like Ctrl+Enter and Ctrl+.
     // toggle (POST /toggle) is stop when the page plays, and play when it does not (also after a play that failed).
+    // flip and unflip (POST /flip, POST /unflip) are like Option down and up, for _compare.
+    // The page tells the server which commands it knows, so nvim can say that a page is too old for a new one.
     // When the connection breaks (for example when the dev server restarts), a new one after 1 s. The browser also tries
     // again, but it waits longer after each failure (Firefox: about 1 minute), and until then nvim opens a new page.
     function connectEvents() {
-      const events = new EventSource('events?file=' + encodeURIComponent(file) + '&page=' + pageId)
+      const events = new EventSource('events?file=' + encodeURIComponent(file) + '&page=' + pageId + '&commands=play,toggle,stop,flip,unflip')
       events.onerror = () => {
         events.close()
         setTimeout(connectEvents, 1000)
@@ -226,6 +228,9 @@
           await repl.editor.stop()
           status('stopped ' + new Date().toLocaleTimeString())
           sendLog('-- stopped ' + file)
+        } else if (command === 'flip' || command === 'unflip') {
+          compareSound.flip(command === 'flip') // in lib.ts
+          sendLog(command === 'flip' ? '-- the recording' : '-- your sound')
         }
       } catch (err) {
         showError(err.message)

@@ -2,6 +2,7 @@
 -- <leader>mp saves and plays, like Ctrl+Enter. If no dev page is open for the file, it opens one in your browser.
 -- <leader>mm stops all dev pages, like Ctrl+.
 -- <leader><leader> saves and plays when the dev page for the file does not play, and stops it when it plays.
+-- Hold \ to hear and see the recording of _compare() in place of your sound, like Option in the browser.
 -- <leader>my copies the file as JavaScript (a .ts file without its types), with lib.ts in front, to paste into strudel.cc.
 -- <leader>ml opens or closes a split with the log of the dev pages: console.log in the sketch, errors, play and stop.
 -- <leader>mb lists the drum banks that have all the sounds of this paragraph. Move in the list, and the paragraph plays
@@ -43,6 +44,20 @@ end
 vim.keymap.set('n', '<leader>mp', function() save_and_send('play') end, { buffer = true, desc = 'Strudel: save and play' })
 vim.keymap.set('n', '<leader><leader>', function() save_and_send('toggle') end, { buffer = true, desc = 'Strudel: save and play, or stop' })
 vim.keymap.set('n', '<leader>mm', function() send('stop') end, { buffer = true, desc = 'Strudel: stop' })
+
+-- A terminal does not say when you release a key. But it sends a key that you hold again and again, so the key is released
+-- when that stops. The first repeat takes longer than the others (here 250 ms and 33 ms, from the keyboard settings of
+-- macOS), so the wait is long until the repeats come fast. So a short press plays the recording for 400 ms.
+local long_wait, short_wait = 400, 120 -- ms
+local release, last_press = vim.uv.new_timer(), 0
+vim.keymap.set('n', '\\', function()
+  if not release:is_active() then send('flip') end
+  local now = vim.uv.hrtime() / 1e6
+  local wait = now - last_press < short_wait and short_wait or long_wait
+  last_press = now
+  release:start(wait, 0, vim.schedule_wrap(function() send('unflip') end))
+end, { buffer = true, nowait = true, desc = 'Strudel: hold to hear the recording of _compare()' })
+
 vim.keymap.set('n', '<leader>my', function()
   vim.cmd.write()
   local file = current_file()

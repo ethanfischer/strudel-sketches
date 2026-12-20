@@ -3,7 +3,7 @@ import { rise } from "./synths/rising_synth";
 
 const cpm = 75 
 setcpm(cpm)
-all(x => x.early(56))
+all(x => x.early(56));
 
 const pad = arrange([24, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(24)],
                     [16, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(16)], 
@@ -62,10 +62,18 @@ const open_hihat = arrange(
 
 const bass = arrange(
                 [56, "~"],
+                [8, note("<c1 c1 c1 c1 c1 c1 c2 c2>*4")],
+                [8, note("<ab0 ab0 ab0 ab0 ab0 ab0 ab1 ab1>*4")],
                 [8, note("<c3 c3 c2 c2 c1 c1 c4 c4>*4")],
                 [8, note("<ab2 ab2 ab1 ab1 ab0 ab0 ab3 ab3>*4")],
-                [8, note("<c3 c3 c2 c2 c1 c1 c4 c4>*4")],
-                [8, note("<ab2 ab2 ab1 ab1 ab0 ab0 ab3 ab3>*4")],
+);
+
+const drone = arrange(
+                [56, "~"],
+                [8, "~"],
+                [8, note("g5")],
+                [8, "~"],
+                [8, note("g5")],
 );
 
 
@@ -76,7 +84,8 @@ $pad: pad
         .release(2)
         .snes()
         .delay(.4)
-        .lpf(3000)
+        .lpf(2500)
+
 
 $monkeyooh: monkeyooh
             .attack(.05)
@@ -113,11 +122,23 @@ $bass: bass
             .sound("sine")
             .attack(0)
             .decay(.1)
-            .sustain(.1)
+            .sustain("<.1!7 .3>*4")
             .release(.1)
-            //.lpf("200")
             //.resonance(10)
-            .fm(2)
-            .fmh(.5)
+            //.distort(4)
+            .fm("<12 12 8 8 4 4 4 4>*4")
+            //.lpf("<800>*4")
+            .fmh("<1 1 1 1 1 1 5 3>*4")
+            .gain(.5)
+            ._compare();
 
-//S$test: freq()
+$drone: drone
+        .s("gm_pad_warm")
+        .attack(4)
+        .release(4)
+        .snes()
+        .lpf(2500)
+        .distort("5:.02")
+        .vibrato("2:.35")
+
+$answer: sound("aquatic_bsectionbeginning").slow(64).late(55.96)._compare({ loop: [56, 72] });

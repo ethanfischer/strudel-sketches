@@ -58,7 +58,7 @@ async function inlineImports(code, path, done = new Set()) {
 // The log of the dev pages (POST /log): the last lines, and the requests that wait for new lines (GET /log)
 const log = { recent: [], listeners: new Set() }
 
-// The open pages and the file of each, which get play and stop from /events?file=
+// The open pages, which get play and stop from /events?file=. For each, its file and the commands that it knows
 const pages = new Map()
 
 // The highlights for nvim (POST /highlights from the pages, GET /highlights for nvim): one JSON object on each line.
@@ -81,7 +81,7 @@ createServer(async (req, res) => {
     if (path === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
       res.write(': connected\n\n')
-      pages.set(res, file)
+      pages.set(res, { file, commands: new URL(req.url, 'http://x').searchParams.get('commands')?.split(',') ?? [] })
       return req.on('close', () => {
         pages.delete(res)
         sendHighlights(JSON.stringify({ file, page, active: [] }) + '\n') // a closed page plays nothing
@@ -100,7 +100,8 @@ createServer(async (req, res) => {
       return req.on('close', () => highlights.listeners.delete(res))
     }
     // POST /play?file=x plays x in the pages open for x. 404 when there is none, so the editor can open one.
-    // POST /toggle?file=x is the same, but the pages that play x stop. POST /stop stops all pages.
+    // POST /toggle?file=x is the same, but the pages that play x stop. POST /stop stops all pages. POST /flip and
+    // POST /unflip are for all pages too: they play the recording of _compare in place of your sound, and your sound again.
     if (path === '/log' && req.method === 'POST') {
       let body = ''
       for await (const chunk of req) body += chunk
@@ -118,13 +119,15 @@ createServer(async (req, res) => {
       log.listeners.add(res)
       return req.on('close', () => log.listeners.delete(res))
     }
-    if (req.method === 'POST' && (path === '/play' || path === '/toggle' || path === '/stop')) {
+    if (req.method === 'POST' && ['/play', '/toggle', '/stop', '/flip', '/unflip'].includes(path)) {
       const command = path.slice(1)
-      if (command !== 'stop' && !file) return res.writeHead(400).end(`${command} needs ?file=\n`)
-      const to = [...pages].filter(([, f]) => command === 'stop' || f === file).map(([page]) => page)
+      const oneFile = command === 'play' || command === 'toggle'
+      if (oneFile && !file) return res.writeHead(400).end(`${command} needs ?file=\n`)
+      const to = [...pages].filter(([, p]) => !oneFile || p.file === file).map(([page]) => page)
       // The open pages in the message, so you can see why there is none for the file
-      const open = `Open dev pages: ${[...pages.values()].join(', ') || 'none'}`
-      if (to.length === 0) return res.writeHead(404).end(command !== 'stop' ? `No dev page is open for ${file}. ${open}\n` : `No dev page is open\n`)
+      const open = `Open dev pages: ${[...pages.values()].map(p => p.file).join(', ') || 'none'}`
+      if (to.length === 0) return res.writeHead(404).end(oneFile ? `No dev page is open for ${file}. ${open}\n` : `No dev page is open\n`)
+      if (to.some(page => !pages.get(page).commands.includes(command))) return res.writeHead(409).end(`The open dev page is too old for ${command}. Reload it in the browser\n`)
       for (const page of to) page.write(`data: ${command}\n\n`)
       return res.writeHead(200).end(`${command} sent to ${to.length} page(s)\n`)
     }

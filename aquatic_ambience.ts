@@ -34,10 +34,7 @@ const bassPad = arrange(
                      [8, (note("ab2").slow(8))],
                      [8, (note("f2").slow(8))],
                      [8, (note("d3").slow(8))],
-                     [8, (note("c3").slow(8))], //
-                     [8, (note("ab2").slow(8))],
-                     [8, (note("c3").slow(8))],
-                     [8, (note("ab2").slow(8))],
+                     [32, "~"], 
 );
 
 const rising = "<13@24 22@32 -@128>";
@@ -54,26 +51,26 @@ const tamborine = arrange(
 
 const open_hihat = arrange(
                 [56, "~"],
-                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
-                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
-                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
-                [8, s("<- - - - oh - - - - - - - - - - ->*4")],
+                [8, s("<- - - - pink - - - - - - - - - - ->*4")],
+                [8, s("<- - - - pink - - - - - - - - - - ->*4")],
+                [8, s("<- - - - pink - - - - - - - - - - ->*4")],
+                [8, s("<- - - - pink - - - - - - - - - - ->*4")],
 );
 
 const bass = arrange(
                 [56, "~"],
-                [8, note("<c1 c1 c1 c1 c1 c1 c2 c2>*4")],
-                [8, note("<ab0 ab0 ab0 ab0 ab0 ab0 ab1 ab1>*4")],
-                [8, note("<c3 c3 c2 c2 c1 c1 c4 c4>*4")],
-                [8, note("<ab2 ab2 ab1 ab1 ab0 ab0 ab3 ab3>*4")],
+                [8, note("<c3 c3 c3 c1 g3 c1 c4 [c4, c2]>*4 ")],
+                [8, note("<ab2 ab2 ab2 ab0 eb3 ab0 ab4 [ab4, ab2]>*4")],
+                [8, note("<c3 c3 c3 c1 g3 c1 c4 c2>*4 ")], //TODO; abstract this into above
+                [8, note("<ab2 ab2 ab2 ab0 eb3 ab0 ab4 ab3>*4")],
 );
 
 const drone = arrange(
                 [56, "~"],
                 [8, "~"],
-                [8, note("g5")],
+                [8, note("g5").slow(8)],
                 [8, "~"],
-                [8, note("g5")],
+                [8, note("g5").slow(8)],
 );
 
 
@@ -84,7 +81,8 @@ $pad: pad
         .release(2)
         .snes()
         .delay(.4)
-        .lpf(2500)
+        .lpf(1300)
+        .coarse(2)
 
 
 $monkeyooh: monkeyooh
@@ -115,30 +113,30 @@ $tamborine: tamborine.s("tambourine")
                 .gain("<.8 .4 .6 .3>*4")
                 .hpf(2000)
 
-$uhh: open_hihat.bank("BossDR550")
-                .lpf(800)
+$uhh: open_hihat
+    .clip(5).attack(.03).release(.1)
+    .lpf(1500).ftype("24db").gain(.5)
+
+const bassTones = [
+    [1, .25, 0, .1, .28],
+    [.45, .7, .8, .8, .14, .18, .05, .09, .1],
+    [.67, 1, .22, .2, .14, .1, .25, .09, .28, .25, .09],
+    [1],
+];
 
 $bass: bass
-            .sound("sine")
-            .attack(0)
-            .decay(.1)
-            .sustain("<.1!7 .3>*4")
-            .release(.1)
-            //.resonance(10)
-            //.distort(4)
-            .fm("<12 12 8 8 4 4 4 4>*4")
-            //.lpf("<800>*4")
-            .fmh("<1 1 1 1 1 1 5 3>*4")
-            .gain(.5)
-            ._compare();
+    .sound("user")
+    .partials("<0 0 0 1 0 2 3 3>*4".fmap(i => bassTones[i]))
+    .decay(.1)
+    .sustain("<.2!7 .5>*4")
+    .release(.1)
+    .gain("<.2 .16 .22 .3 .15 .3 .3 .2>*4")
+    .delay(.3).delaytime(.2).delayfeedback(.3).orbit(2) // its own echo
+    ._compare();
 
 $drone: drone
-        .s("gm_pad_warm")
-        .attack(4)
-        .release(4)
-        .snes()
-        .lpf(2500)
-        .distort("5:.02")
-        .vibrato("2:.35")
+    .s("square").lpf(2000)
+    .attack(3.2).decay(3.2).sustain(.4).release(.5)
+    .vib("4:.08").gain(.1)
 
 $answer: sound("aquatic_bsectionbeginning").slow(64).late(55.96)._compare({ loop: [56, 72] });

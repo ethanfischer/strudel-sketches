@@ -114,3 +114,14 @@ export const stringsSound = (p: Pattern) => p
     .sustain(.5)
     .release(.1)
     .pan(mini('<.9 .1 .9 .1>*1.5'));
+
+// The SNES harp: a strong fundamental, weak overtones 2-4, and a fast fade (-12 dB in 50 ms).
+// The echo comes 2 steps of the run (.15 s) later, about as loud as the note.
+export const harpSound = (p: Pattern) => p
+    .s('user')
+    .partials(pure([1, .27, .18, .03]))
+    .attack(.005)
+    .decay(.08)
+    .sustain(0)
+    .delay(mini('1:.15:.2'))
+    .gain(.06);

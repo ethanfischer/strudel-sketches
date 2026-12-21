@@ -3,7 +3,7 @@ import { rise } from "./synths/rising_synth";
 
 const cpm = 75 
 setcpm(cpm)
-//all(x => x.early(56));
+all(x => x.early(56));
 
 const pad = arrange([24, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(24)],
                     [16, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(16)], 
@@ -29,7 +29,7 @@ const monkeyooh = arrange([8, (note("d5 eb5 bb4 g4"))],
                           [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))],
                           [16,"~"],
                           [16,"~"],
-);
+).fade(8,2,.1);
 
 const bassPad = arrange(
                      [8, (note("c3").slow(8))],
@@ -81,8 +81,8 @@ const strings = arrange(
                 [56, "~"],
                 [8, "~"],
                 [8, "~"],
-                [9, "~"],
-                [4, "<- - d6:.5 eb6:.5 bb5:.5 d6:.4 eb6:.4 bb5:.4 d6:.3 eb6:.3 bb5:.3 d6:.05 eb6:.05 bb5:.0 - ->*4"],
+                [8, "~"],
+                [4, "<d6:.5 eb6:.5 bb5:.5 d6:.4 eb6:.4 bb5:.4 d6:.3 eb6:.3 bb5:.3 d6:.05 eb6:.05 bb5:.0 - - - ->*4"],
                 [4, "~"],
 );
 
@@ -101,7 +101,6 @@ $pad: pad
         .release(2)
         .snes()
         .delay(.4)
-        .lpf(1300)
         .coarse(2)
         .gain(.7)
 
@@ -181,7 +180,7 @@ $drone: drone
     .as("note:release:penv:vibmod").prelease(1.65)
     .add(note(-.08))
     .s("user")
-    .partials(pure([1, .03, .35, .05, .11, .08, .016, .012, .012]))
+    .partials(pure([1, .03, .35, .05, .11, .08, .016, .012, .012,0,0,0,0,0,0,0,0,0,0,0,0,0,.035, .03, .03, .035, .025, .025, .025, .01]))
     .attack(3.2).decay(3.2).sustain(.4)
     .room(.5)
     .vib("4")

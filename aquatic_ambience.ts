@@ -3,13 +3,12 @@ import { rise } from "./synths/rising_synth";
 
 const cpm = 75 
 setcpm(cpm)
-all(x => x.early(56));
 
 const pad = arrange([24, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(24)],
                     [16, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(16)], 
                     [8, (stack(note("c5").gain(.4), note("eb5").gain(.5), note("bb5").gain(.5))).fade(8)],
                     [8, (stack(note("eb5").gain(.4), note("f5").gain(.5), note("bb5").gain(.5))).fade(8)],
-                    [32, "~"],
+                    [64, "~"],
 );
 
 const padB = arrange(
@@ -18,6 +17,8 @@ const padB = arrange(
     [8, stack(note("c4").gain(.055), note("eb4").gain(.1), note("bb4").gain(.08)).slow(8)],
     [8, stack(note("eb4").gain(.06), note("g4").gain(.07), note("d5").gain(.065)).slow(8)],
     [8, stack(note("c4").gain(.055), note("eb4").gain(.1), note("bb4").gain(.08)).slow(8)],
+    [8, stack(note("c4").gain(.055), note("eb4").gain(.1), note("bb4").gain(.08)).slow(8)],
+    [8, stack(note("c4").gain(.055), note("bb4").gain(.08), note("f4").gain(.1)).slow(8)],
 );
 
 const monkeyooh = arrange([8, (note("d5 eb5 bb4 g4"))],
@@ -27,8 +28,7 @@ const monkeyooh = arrange([8, (note("d5 eb5 bb4 g4"))],
                           [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))],
                           [8, (note("[ab4 g4 bb4 f4 ab4 g4 c4 eb4]/2"))],
                           [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))],
-                          [16,"~"],
-                          [16,"~"],
+                          [64,"~"],
 ).fade(8,2,.1);
 
 const bassPad = arrange(
@@ -39,7 +39,7 @@ const bassPad = arrange(
                      [8, (note("ab2").slow(8))],
                      [8, (note("f2").slow(8))],
                      [8, (note("d3").slow(8))],
-                     [32, "~"], 
+                     [64, "~"], 
 );
 
 const rising = "<13@24 22@32 -@128>";
@@ -64,17 +64,20 @@ const breath = arrange(
 
 const bass = arrange(
                 [56, "~"],
-                [8, note("c1*4 ")],
-                [8, note("<ab0!6 ab1 ab1>*4")],
-                [8, note("c1*4 ")],
-                [8, note("<ab0!6 ab1 ab1>*4")],
+                [8, n("<0>*4").scale("C:Major").transpose(-24)],
+                [8, n("<0!6 7 7>*4").scale("Ab:major").transpose(-36)],
+                [8, n("<0>*4").scale("C:Major").transpose(-24)],
+                [8, n("<0!6 7 7>*4").scale("Ab:major").transpose(-36)],
+                [8, n("<0!6 7 7>*4").scale("F:major").transpose(-36)],
+                [8, n("<0>*4").scale("D:major").transpose(-24)],
 );
 const piano = arrange(
                 [56, "~"],
                 [8, "~"],
                 [9, "~"],
                 [8, "<- - d6:.4 eb6:.5 bb6:.9 d6:.1 eb6:.2 bb6:.5 d6:.05 eb6:.06 bb6:.1 d6:.05 eb6:.05 bb6:.0 - ->*4"],
-                [8, "~"],
+                [7, "~"],
+                [8, "<ab6:.5 g6:.5 bb6:.5 f6:.5 ab6:.5 g6:.5 c6:.5 eb6:.5>*4"],
 );
 
 const strings = arrange(
@@ -118,7 +121,7 @@ $padB: stack(...padVoices.map(v => padB
         .partials(pure(v.tone))
         .phases(pure(v.phases))))
     .s("user")
-    .postgain(.6)
+    .postgain(.4)
     .attack(1.2).release(.3);
 
 $monkeyooh: monkeyooh
@@ -170,7 +173,7 @@ const waves = [
     [0,1,0,0,0,0,0,.7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.035, .03, .03, .035, .025, .025, .025, .01], //high overtones give it that nice metalic buzzy sound 
 ];
 
-$waves: bass
+$bass: bass
     .s("user")
     .partials("<0 1 2 3 4 5 6 7>*4".fmap(i => waves[i]))
     .decay(.2).sustain(.2).release(.05)
@@ -206,8 +209,8 @@ $strings: strings
             .release(.1)
             .pan("<.9 .1 .9 .1>*1.5")
 
-//$answer: sound("aquatic_bsectionlonger").slow(64).late(55.96)._compare(
-//    //{ loop: [72, 96] }
-//    { loop: [80, 96] }
-//    //{ loop: [76, 96] }
-//);
+$answer: sound("aquatic_bsectionlonger").slow(64).late(55.96)._compare(
+    //{ loop: [72, 96] }
+     { loop: [88, 110] }
+    //{ loop: [76, 96] }
+);

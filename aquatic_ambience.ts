@@ -3,7 +3,7 @@ import { rise } from "./synths/rising_synth";
 
 const cpm = 75 
 setcpm(cpm)
-all(x => x.early(56));
+//all(x => x.early(56));
 
 const pad = arrange([24, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(24)],
                     [16, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(16)], 
@@ -207,8 +207,8 @@ $strings: strings
             .release(.1)
             .pan("<.9 .1 .9 .1>*1.5")
 
-$answer: sound("aquatic_bsectionlonger").slow(64).late(55.96)._compare(
-    //{ loop: [72, 96] }
-    { loop: [80, 96] }
-    //{ loop: [76, 96] }
-);
+//$answer: sound("aquatic_bsectionlonger").slow(64).late(55.96)._compare(
+//    //{ loop: [72, 96] }
+//    { loop: [80, 96] }
+//    //{ loop: [76, 96] }
+//);

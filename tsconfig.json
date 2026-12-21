@@ -12,5 +12,5 @@
     "moduleDetection": "force", // each file has its own scope, as when Strudel runs it
     "allowUnusedLabels": true // the $: labels
   },
-  "include": ["*.js", "*.ts", "synths/*.ts", "strudel.d.ts"]
+  "include": ["*.js", "*.ts", "synths/*.ts", "aquatic/*.ts", "strudel.d.ts"]
 }

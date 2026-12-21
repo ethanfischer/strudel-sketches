@@ -1,5 +1,5 @@
 import { rise } from "./synths/rising_synth";
-import { padSound, padBSound, monkeyoohSound, bassPadSound, tamborineSound, breathSound, bassSound, droneSound, pianoSound, stringsSound, harpSound } from "./aquatic/sounds";
+import { padSound, padBSound, monkeyoohSound, bassPadSound, tamborineSound, tamborineSound2, breathSound, bassSound, droneSound, pianoSound, stringsSound, harpSound, clavSound } from "./aquatic/sounds";
 
 const cpm = 75 
 setcpm(cpm)
@@ -31,6 +31,7 @@ const rising = "<13@24 22@32 -@128>";
 const rising2 = "<11@22 -@2 20@32 -@128>";
 
 const tamborine = arrange([56, "~"], [32, (n("<x!4 -!12>*4"))]);
+const tamborine2 = arrange([104, "~"], [16, n("<- - x ->*2")]);
 
 const breath = arrange([56, "~"], [32, s("<- - - - pink - - - - - - - - - - ->*4")]);
 
@@ -54,6 +55,9 @@ const harp = arrange([101, "~"], [3, note("[d3 eb3 f3 g3 bb3 c4 ~ ~ d4 eb4 f4 g4
 
 const drone = arrange([64, "~"], [8, "g5:.1:0:.24".slow(8)], [8, "~"], [8, "d6:6:2:.13 ~".slow(8)]);
 
+const kickdrum = arrange([104, "~"], [16, s("<bd - - ->")]);
+const clav = arrange([104, "~"], [16, s("< -!4 pink - - ->*2")]);
+
 $pad: pad.apply(padSound);
 $padB: padB.apply(padBSound);
 $monkeyooh: monkeyooh.apply(monkeyoohSound);
@@ -67,10 +71,13 @@ $drone: drone.apply(droneSound);
 $piano: piano.apply(pianoSound);
 $strings: strings.apply(stringsSound);
 $harp: harp.apply(harpSound);
+$drums: kickdrum.bank("AkaiMPC60").delay(".5:.2:.6")
+$clav: clav.apply(clavSound).delay(".25:.2:.6")
+$tamborine2: tamborine2.apply(tamborineSound2).delay(".75:.2:.6");
 
 $answer: sound("aquatic_bsectionlonger").slow(64).late(55.96)._compare(
     //{ loop: [72, 96] }
     //{ loop: [96, 110] }
-     { loop: [80, 108] }
+     { loop: [104, 112] }
     //{ loop: [76, 96] }
 );

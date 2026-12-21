@@ -58,9 +58,23 @@ export const tamborineSound = (p: Pattern) => p
     .gain(mini('<.8 .4 .6 .3>*4'))
     .hpf(2000);
 
+export const tamborineSound2 = (p: Pattern) => p
+    .s('tambourine')
+    .decay(.1)
+    .sustain(.2)
+    .pan(mini('<.9 .1 .9 .1>*4'))
+    .gain(mini('<.8 .4 .6 .3>*4'))
+    .hpf(2000);
+
 export const breathSound = (p: Pattern) => p
     .clip(4).attack(.03).release(.1)
     .set(mini('265:6.6:0.7, 480:12:.4, 675:16.9:.4, 712:17.8:.5, 760:19:.7, 990:24.8:.9, 1100:27.5:.7, 1625:40:.5').as(['bpf', 'bpq', 'gain']))
+    .ftype('24db')
+    .postgain(2);
+
+export const clavSound = (p: Pattern) => p
+    .attack(.0001).decay(.001).sustain(.0000).release(.0000)
+    .set(mini('920:1:1, 1250:55:90, 2500:25:1, 5000:50:2').as(['bpf', 'bpq', 'gain']))
     .ftype('24db')
     .postgain(2);
 

@@ -1,6 +1,3 @@
-// The sounds of Aquatic Ambience. Each function takes the notes and gives back the full sound:
-// in the sketch, $drone: drone.apply(droneSound)
-// In this file, "double quotes" are not mini-notation: use mini('...') for a pattern, a list for .as, and plain numbers.
 import { flutterSynth } from '../synths/flutter_synth';
 
 export const padSound = (p: Pattern) => p
@@ -13,7 +10,6 @@ export const padSound = (p: Pattern) => p
     .lpf(3000)
     .gain(.7);
 
-// padB: five copies of each note, a little detuned, as in the recording
 const padVoices = [
     { cents: -5.8, volume: .822, tone: [1, .147, .197, .205, .117, .062, .038, .031, .027], phases: [.18, .05, .36, .86, .89, .46, .54, .02, .13] },
     { cents: 0, volume: 1.296, tone: [1, .161, .135, .094, .067, .051, .043, .027, .02], phases: [.86, .95, .9, .39, 1, .99, .13, .06, .09] },
@@ -129,8 +125,6 @@ export const stringsSound = (p: Pattern) => p
     .release(.1)
     .pan(mini('<.9 .1 .9 .1>*1.5'));
 
-// The SNES harp: a strong fundamental, weak overtones 2-4, and a fast fade (-12 dB in 50 ms).
-// The echo comes 2 steps of the run (.15 s) later, about as loud as the note.
 export const harpSound = (p: Pattern) => p
     .s('user')
     .partials(pure([1, .27, .18, .03]))
@@ -139,3 +133,36 @@ export const harpSound = (p: Pattern) => p
     .sustain(0)
     .delay(mini('1:.15:.2'))
     .gain(.06);
+
+export const harmonicaSound = (p: Pattern) => p
+    .fmap((value: number | number[]) => {
+        const [note, penv = 0, pdecay = .2, bend = 0] = [value].flat();
+        return { note, penv, pdecay, attack: bend ? .04 : .09, velocity: bend ? .63 : 1 };
+    })
+    .s('user')
+    .partials(pure([1.05, .42, 1, .06, .28, .04, .2, .035, .1, .055, .025, .015, .012, .01, .015]))
+    .decay(2.5)
+    .sustain(.45)
+    .vib(5)
+    .vibmod(.04)
+    .release(.04)
+    .room(1.5)
+    .delay(mini('.45:.25:.15'))
+    .orbit(2);
+
+export const fluteSound = (scale: string) => (p: Pattern) => p
+    .fmap((value: number | number[]) => {
+        const [note, velocity = 1] = [value].flat();
+        return { note, velocity };
+    })
+    .scale(scale)
+    .s('user')
+    .partials(pure([1, .22, .36, .14, .14, .055, .028, .022]))
+    .attack(.17)
+    .decay(2.5)
+    .sustain(.45)
+    .release(.04)
+    .gain(.072)
+    .pan(.64)
+    .superimpose((voice: Pattern) => voice.add(note(-.07)).phases(pure(Array(8).fill(.5))))
+    .off(5/16, (echo: Pattern) => echo.mul(velocity(.42)).pan(.37));

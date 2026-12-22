@@ -1,14 +1,14 @@
 import { rise } from "./synths/rising_synth";
 import { padSound, padBSound, monkeyoohSound, bassPadSound, tamborineSound, tamborineSound2, breathSound, bassSound, droneSound, pianoSound, stringsSound, harpSound, clavSound } from "./aquatic/sounds";
 
-const cpm = 75 
+const cpm = 74.895 // measured: the recording repeats after 96 cycles = 76.908 seconds
 setcpm(cpm)
 
 const pad = arrange([24, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(24)],
                     [16, (stack(note("eb5").gain(.4), note("g5").gain(.5), note("d6").gain(.5))).fade(16)], 
                     [8, (stack(note("c5").gain(.4), note("eb5").gain(.5), note("bb5").gain(.5))).fade(8)],
                     [8, (stack(note("eb5").gain(.4), note("f5").gain(.5), note("bb5").gain(.5))).fade(8)],
-                    [64, "~"],
+                    [128, "~"],
 );
 
 const padB = arrange(
@@ -22,16 +22,15 @@ const padB = arrange(
 );
 
 const monkeyooh = arrange([8, (note("d5 eb5 bb4 g4"))], [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))], [8, "~"], [8, (note("d5 eb5 bb4 g4"))],
-                          [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))], [8, (note("[ab4 g4 bb4 f4 ab4 g4 c4 eb4]/2"))], [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))], [64,"~"],).fade(8,2,.1);
+                          [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))], [8, (note("[ab4 g4 bb4 f4 ab4 g4 c4 eb4]/2"))], [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))], [128,"~"],).fade(8,2,.1);
 
 const bassPad = arrange([8, (note("c3").slow(8))], [8, (note("ab2").slow(8))], [8, "~"], [8, (note("c3").slow(8))], [8, (note("ab2").slow(8))], 
-                        [8, (note("f2").slow(8))], [8, (note("d3").slow(8))], [64, "~"]);
+                        [8, (note("f2").slow(8))], [8, (note("d3").slow(8))], [128, "~"]);
 
 const rising = "<13@24 22@32 -@128>";
 const rising2 = "<11@22 -@2 20@32 -@128>";
 
 const tamborine = arrange([56, "~"], [32, (n("<x!4 -!12>*4"))]);
-const tamborine2 = arrange([104, "~"], [16, n("<- - x ->*2")]);
 
 const breath = arrange([56, "~"], [32, s("<- - - - pink - - - - - - - - - - ->*4")]);
 
@@ -43,7 +42,12 @@ const bass = arrange(
                     [8, n("<0!6 7 7>*4").scale("Ab:major").transpose(-36)],
                     [8, n("<0!6 7 7>*4").scale("F:major").transpose(-36)],
                     [8, n("<0>*4").scale("D:major").transpose(-24)],
+                    [8, n("<0>*4").scale("C:Major").transpose(-24)], //you are here
+                    [8, n("<0!6 7 7>*4").scale("Ab:major").transpose(-36)],
                     [8, n("<0>*4").scale("C:Major").transpose(-24)],
+                    [8, n("<0!6 7 7>*4").scale("Ab:major").transpose(-36)],
+                    [8, n("<0!6 7 7>*4").scale("F:minor").transpose(-36)],
+                    [8, n("<0!6 7 7>*4").scale("Bb:major").transpose(-36)],
 );
 
 const piano = arrange([73, "~"], [8, "<- - d6:.4 eb6:.5 bb6:.9 d6:.1 eb6:.2 bb6:.5 d6:.05 eb6:.06 bb6:.1 d6:.05 eb6:.05 bb6:.0 - ->*4"], [7, "~"], 
@@ -55,8 +59,15 @@ const harp = arrange([101, "~"], [3, note("[d3 eb3 f3 g3 bb3 c4 ~ ~ d4 eb4 f4 g4
 
 const drone = arrange([64, "~"], [8, "g5:.1:0:.24".slow(8)], [8, "~"], [8, "d6:6:2:.13 ~".slow(8)]);
 
-const kickdrum = arrange([104, "~"], [16, s("<bd - - ->")]);
-const clav = arrange([104, "~"], [16, s("< -!4 pink - - ->*2")]);
+const kickdrum = arrange([104, "~"], [48, s("<bd - - ->")]).lpf(1500);
+const clav = arrange([104, "~"], [48, s("< -!4 pink - - ->*2")]);
+const tamborine2 = arrange([104, "~"], [48, n("<- - x ->*2")]);
+const harmonica = arrange([104, "~"], 
+                          [16, note("<-@4 8@2 7 4@5 -@6 8 7 8@2 9 10@3 9 8@3 6@2 6@4 6@2 7 2@3 -@10 6@2 7 2@3 -@4>*4")],
+                          [16, note("<-@4 8@2 7 4@5 -@6 8 7 8@2 9 10@3 11 13@3 14@2 9@4 6@2 7 2@3 -@2 13@2 14 9@3 -@2 6@2 7 2@3 -@4>*4")]);
+
+const harmonica2 = arrange([136, "~"], 
+                          [16, note("<-@2 12 11 12@2 11 12@3 11 7@3 -@4 12 11 12@2 11 13@3 12 11@3 9 10@4>*4")]);
 
 $pad: pad.apply(padSound);
 $padB: padB.apply(padBSound);
@@ -71,13 +82,15 @@ $drone: drone.apply(droneSound);
 $piano: piano.apply(pianoSound);
 $strings: strings.apply(stringsSound);
 $harp: harp.apply(harpSound);
-$drums: kickdrum.bank("AkaiMPC60").delay(".5:.2:.6")
+$drums: kickdrum.bank("AkaiMPC60").delay(".5:.2:.6").gain(.3)
 $clav: clav.apply(clavSound).delay(".25:.2:.6")
 $tamborine2: tamborine2.apply(tamborineSound2).delay(".75:.2:.6");
+$harmonica: harmonica.scale("C:minor").transpose(12)
+$harmonica2: harmonica2.scale("C:minor").transpose(12)
 
-$answer: sound("aquatic_bsectionlonger").slow(64).late(55.96)._compare(
-    //{ loop: [72, 96] }
+// Cycle 0 is at .943 seconds in the recording, which is 202.675 seconds long (253 cycles)
+$answer: sound("aquatic_ambience").begin(.943 / 202.675).slow(256)._compare(
+    { loop: [127, 150] }
     //{ loop: [96, 110] }
-     { loop: [104, 112] }
     //{ loop: [76, 96] }
 );

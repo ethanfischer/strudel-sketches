@@ -38,6 +38,7 @@ declare global {
          * Hold Option (Alt) to see and hear the recording in place of your sound. Click the picture to change what it
          * shows: both, only your sound, or only the recording.
          * It plays the recording as it is in the file, at the volume from gain. Other effects do not change it.
+         * begin skips the start of the file, as in Strudel: .begin(.25) starts after the first quarter.
          * _compare({ loop: [56, 73] }) plays all of the song from cycle 56 to cycle 73, again and again.
          */
         _compare(options?: CompareOptions): Pattern;
@@ -449,7 +450,8 @@ globalThis.eachCycle = make => {
             connect();
             const context: AudioContext = getAudioContext();
             const start = Math.max(time, context.currentTime + .01);
-            const position = cycles / cps + start - time; // in seconds
+            const skipped = (value.begin ?? 0) * buffer.duration / playbackRate;
+            const position = skipped + cycles / cps + start - time; // in seconds
             // The recording can end a moment before the loop does. Your sound must not come back for that moment.
             const toEnd = buffer.duration / playbackRate - position + (loop ? .25 : 0);
             if (toEnd <= 0) return;

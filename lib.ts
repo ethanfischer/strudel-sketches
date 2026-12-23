@@ -71,6 +71,15 @@ declare global {
      * So state in make, for example a counter, changes once per cycle.
      */
     var eachCycle: (make: (cycle: number) => Pattern) => Pattern;
+    /** A part of the song, for sectionOnce and sectionLoop: how many cycles, and what plays, as in arrange */
+    type SectionPart = [cycles: number, pat: Pattern | string];
+    /**
+     * Makes a function like arrange, for a section of the song that plays once: const intro = sectionOnce(0, 56);
+     * intro([8, verse], [8, chorus]) counts from the start of the section, and is silent after its last part.
+     */
+    var sectionOnce: (start: number, cycles: number) => (...parts: SectionPart[]) => Pattern;
+    /** Like sectionOnce, but the section plays again and again: const verse = sectionLoop(56, 96); */
+    var sectionLoop: (start: number, cycles: number) => (...parts: SectionPart[]) => Pattern;
 }
 
 Pattern.prototype.oneOf = function (...changes: ((p: Pattern) => Pattern)[]) {
@@ -102,6 +111,17 @@ globalThis.eachCycle = make => {
         return made[cycle];
     }).innerJoin();
 };
+
+globalThis.sectionLoop = (start, cycles) => (...parts) => {
+    const used = parts.reduce((sum, [length]) => sum + length, 0);
+    if (used > cycles) throw new Error(`The parts are ${used} cycles long, but the section has only ${cycles}`);
+    const rest: SectionPart[] = used < cycles ? [[cycles - used, silence]] : [];
+    // ribbon starts all parts again from their first cycle, each time the section starts
+    return arrange(...parts, ...rest).ribbon(0, cycles).late(start).filterWhen((t: any) => t >= start);
+};
+
+globalThis.sectionOnce = (start, cycles) => (...parts) =>
+    sectionLoop(start, cycles)(...parts).filterWhen((t: any) => t < start + cycles);
 
 // In a block, so a sketch on strudel.cc can use the same names
 {

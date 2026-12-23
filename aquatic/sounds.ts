@@ -107,7 +107,7 @@ export const droneSound = (p: Pattern) => p
 
 export const pianoSound = (p: Pattern) => p
     .as(['note', 'gain'])
-    .s('gm_piano')
+    .s('piano')
     .delay(mini('.25:.1'))
     .attack(0)
     .decay(.1)

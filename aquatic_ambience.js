@@ -4,6 +4,7 @@ addMethods(); // .fade() and .snes()
 
 const cpm = 74.895
 setcpm(cpm)
+all(p => p.early(66))
 
 const sectionA = sectionOnce(0, 56);
 const sectionB = sectionLoop(56, 96);
@@ -57,13 +58,13 @@ const padB = sectionB(
 );
 
 const piano = sectionB([17, "~"],
-                      [8, "<- - d6:.4 eb6:.5 bb6:.9 d6:.1 eb6:.2 bb6:.5 d6:.05 eb6:.06 bb6:.1 d6:.05 eb6:.05 bb6:.0 - ->*4"],
+                      [8, "<- - d6:.4 eb6:.5 bb6:.4 d6:.1 eb6:.2 bb6:.3 d6:.05 eb6:.06 bb6:.1 d6:.05 eb6:.05 bb6:.0 - ->*4"],
                       [7, "~"],
-                      [8, "<ab6:.5 g6:.5 bb6:.5 f6:.5 ab6:.5 g6:.5 c6:.5 eb6:.5>*4"]);
+                      [8, "<ab6:.5 g6:.5 bb6:.5 f6:.5 ab6:.5 g6:.5 c6:.4 eb6:.4>*4"]);
 
 const piano2 = sectionB([88, "~"], [8, "<bb7:.5 bb6:.5 bb7:.3 bb6:.3 bb7:.1 bb6:.1 bb7:.05 bb6:.05 -@8>*4"]);
 
-const strings = sectionB([24, "~"], [4, "<d6:.5 eb6:.5 bb5:.5 d6:.4 eb6:.4 bb5:.4 d6:.3 eb6:.3 bb5:.3 d6:.05 eb6:.05 bb5:.0 - - - ->*4"]);
+const strings = sectionB([24, "~"], [4, "<d6:.5 eb6:.5 bb5:.5 d6:.4 eb6:.4 bb5:.4 d6:.3 eb6:.3 bb5:.3 d6:.2 eb6:.1 bb5:.05 - - - ->*4"]);
 
 const harp = sectionB([45, "~"], [3, note("[d3 eb3 f3 g3 bb3 c4 ~ ~ d4 eb4 f4 g4 bb4 c5 ~ ~ d5 eb5 f5 g5 bb5 c6 ~ ~ d6 eb6 f6 g6 bb6 c7 ~ ~]").slow(3).late(3/16)]);
 

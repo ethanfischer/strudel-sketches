@@ -4,7 +4,6 @@ addMethods(); // .fade() and .snes()
 
 const cpm = 74.895
 setcpm(cpm)
-all(p => p.early(66))
 
 const sectionA = sectionOnce(0, 56);
 const sectionB = sectionLoop(56, 96);
@@ -101,6 +100,9 @@ $tamborine2: tamborine2.apply(tamborineSound2).delay(".75:.2:.6");
 $harmonica: harmonica.apply(harmonicaSound).scale('C4:minor').gain(.06);
 $flute: flute.apply(fluteSound('C4:minor'));
 
+// Only for the dev page: remove this line before you share the song
+$answer: sound("aquatic_ambience").begin(.943 / 202.675).slow(256)._compare({loop: [56, 58]});
+
 // Sounds ----------------------------------------------------------------------------------------------
 
 function padSound(p) {
@@ -196,8 +198,8 @@ function tamborineSound2(p) {
 
 function breathSound(p) {
     return p
-        .clip(4).attack(.03).release(.1)
-        .set(mini('265:6.6:0.7, 480:12:.4, 675:16.9:.4, 712:17.8:.5, 760:19:.7, 990:24.8:.9, 1100:27.5:.7, 1625:40:.5').as(['bpf', 'bpq', 'gain']))
+        .clip(6).attack(.005).decay(1.2).sustain(0).release(.05)
+        .set(mini('460:24:.4, 700:28:.6, 985:48:.9, 1110:44:.45, 1625:64:.4, 1200:6:.12').as(['bpf', 'bpq', 'gain']))
         .ftype('24db')
         .postgain(2);
 }

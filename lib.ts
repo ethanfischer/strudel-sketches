@@ -17,7 +17,7 @@ declare global {
          * Each note gets its volume when it starts, so one long note does not fade.
          * @param cycles the length of one fade in and out
          * @param fadeInCycles how many of these cycles fade in. After them, the pattern is at its loudest. Default: 0
-         * @param endVolume the volume at the end, from 0 to 1. Default: 12 dB less for each 24 cycles (.25 is -12 dB)
+         * @param endVolume the volume at the end, and where a fade in starts, from 0 to 1. Default: 12 dB less for each 24 cycles (.25 is -12 dB)
          */
         fade(cycles: number, fadeInCycles?: number, endVolume?: number): Pattern;
         /**
@@ -95,7 +95,7 @@ Pattern.prototype.snes = function () {
 
 Pattern.prototype.fade = function (cycles: number, fadeInCycles = 0, endVolume = .25 ** (cycles / 24)) {
     const volume = (cycle: number) =>
-        cycle < fadeInCycles ? cycle / fadeInCycles : endVolume ** ((cycle - fadeInCycles) / (cycles - fadeInCycles));
+        endVolume ** (cycle < fadeInCycles ? 1 - cycle / fadeInCycles : (cycle - fadeInCycles) / (cycles - fadeInCycles));
     // The saw counts from 0 up to cycles, then starts again. mul keeps a postgain that the pattern already has, so you
     // can also put one fade on top of another.
     return this.mul(postgain(saw.range(0, cycles).slow(cycles).fmap(volume)));

@@ -100,6 +100,6 @@ $harmonica: harmonica.apply(harmonicaSound).scale('C4:minor').gain(.06);
 $flute: flute.apply(fluteSound('C4:minor'));
 
 $answer: sound("aquatic_ambience").begin(.943 / 202.675).slow(256)._compare(
-    //{ loop: [0, 266] }
-    { loop: [56, 999] } //section B
+    { loop: [0, 266] }
+    //{ loop: [56, 999] } //section B
 );

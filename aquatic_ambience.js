@@ -15,7 +15,7 @@ const pad = sectionA([24, (stack(note("eb5").gain(.4), note("g5").gain(.5), note
 );
 
 const monkeyooh = sectionA([8, (note("d5 eb5 bb4 g4"))], [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))], [8, "~"], [8, (note("d5 eb5 bb4 g4"))],
-                          [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))], [8, (note("[ab4 g4 bb4 f4 ab4 g4 c4 eb4]/2"))], [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))]).fade(8,2,.1);
+                          [8, (note("[c5 bb4 eb4 f4 ab4 g4 eb4 c4]/2"))], [8, (note("[ab4 g4 bb4 f4 ab4 g4 c4 eb4]/2"))], [8, (note("[eb5 d5 g4 bb4 c5 bb4 d4 f4]/2"))]).fade(8,2,.2);
 
 const bassPad = sectionA([8, (note("c3").slow(8))], [8, (note("ab2").slow(8))], [8, "~"], [8, (note("c3").slow(8))], [8, (note("ab2").slow(8))],
                         [8, (note("f2").slow(8))], [8, (note("d3").slow(8))]);
@@ -370,7 +370,7 @@ function addMethods() {
 
     Pattern.prototype.fade = function (cycles, fadeInCycles = 0, endVolume = .25 ** (cycles / 24)) {
         const volume = (cycle) =>
-            cycle < fadeInCycles ? cycle / fadeInCycles : endVolume ** ((cycle - fadeInCycles) / (cycles - fadeInCycles));
+            endVolume ** (cycle < fadeInCycles ? 1 - cycle / fadeInCycles : (cycle - fadeInCycles) / (cycles - fadeInCycles));
         return this.mul(postgain(saw.range(0, cycles).slow(cycles).fmap(volume)));
     };
 }

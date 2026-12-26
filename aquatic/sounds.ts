@@ -74,26 +74,28 @@ export const clavSound = (p: Pattern) => p
     .ftype('24db')
     .postgain(2);
 
-// Moves a list from a higher note down to c1
-const spread = (list: number[], n: number) => list.flatMap(v => [...Array(n - 1).fill(0), v]);
+// Makes the list for .partials() from { overtone number: volume }
+const wave = (overtones: Record<number, number>) =>
+    Array.from({ length: Math.max(...Object.keys(overtones).map(Number)) }, (_, i) => overtones[i + 1] ?? 0);
 
 // One wave for each step of the bass
-const waves = [
-    spread([1, 1.1, 0, .1, .07], 4),
-    spread([1, .3, .1, .1, .08], 4),
-    spread([1, .16, 0, .1, .15], 4),
-    [.45, .7, .8, .8, .14, .18, .05, .09, .1],
-    spread([.5, .35, 1, .09, .5, .2, .28, .055, .05, .12, .06, 0, .03, .025, .06, .04], 2),
-    [.67, 1, .22, .2, .14, .1, .25, .09, .28, .25, .09],
-    spread([1], 8),
-    [0,1,0,0,0,0,0,.7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.035, .03, .03, .035, .025, .025, .025, .01], //high overtones give it that nice metalic buzzy sound
+const bassOvertones: Record<number, number>[] = [
+    { 2: .08, 4: .63, 5: .05, 7: .06, 8: 1, 10: .1, 12: .17, 20: .08, 24: .03 },
+    { 4: 1, 8: .3, 12: .2, 16: .08, 20: .08 },
+    { 3: .05, 4: 1, 8: .23, 10: .05, 12: .4, 16: .1, 20: .25, 24: .05, 28: .05, 32: .03, 40: .02 },
+    { 1: .34, 2: .57, 3: 1, 4: .76, 5: .14, 6: .24, 7: .05, 8: .1, 9: .1, 10: .03, 11: .03, 12: .04, 15: .03, 16: .03, 20: .04 },
+    { 1: .07, 2: .85, 3: .18, 4: .24, 5: .04, 6: 1, 7: .05, 8: .11, 9: .05, 10: .65, 12: .07, 14: .18, 18: .1, 20: .24, 22: .06, 32: .04, 40: .02 },
+    { 1: .4, 2: 1, 3: .27, 4: .12, 5: .23, 6: .03, 7: .27, 8: .1, 9: .2, 10: .17, 11: .08, 12: .05, 13: .04, 14: .04, 16: .04, 17: .04, 19: .05, 21: .04 },
+    { 1: .1, 2: .05, 5: .04, 7: .06, 8: 1, 9: .09, 24: .04 },
+    { 1: .04, 2: 1, 3: .04, 7: .09, 8: .89, 9: .1, 10: .09, 11: .08, 13: .03, 14: .03, 22: .03, 23: .06, 24: .19, 25: .07, 26: .08, 27: .04, 28: .03, 29: .06, 30: .07, 39: .03, 40: .02 }, //high overtones give it that nice metalic buzzy sound
 ];
+const waves = bassOvertones.map(wave);
 
 export const bassSound = (p: Pattern) => p
     .s('user')
     .partials(mini('<0 1 2 3 4 5 6 7>*4').fmap((i: number) => waves[i]))
     .decay(.2).sustain(.2).release(.05)
-    .gain(mini('<.22 .16 .24 .45 .22 .45 .3 .5>*4'));
+    .gain(mini('<.23 .16 .23 .37 .22 .38 .27 .46>*4'));
 
 export const droneSound = (p: Pattern) => p
     .as(['note', 'release', 'penv', 'vibmod']).prelease(1.65)

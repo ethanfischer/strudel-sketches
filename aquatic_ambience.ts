@@ -103,3 +103,9 @@ $answer: sound("aquatic_ambience").begin(.943 / 202.675).slow(256)._compare(
     { loop: [0, 266] }
     //{ loop: [56, 999] } //section B
 );
+
+S$test: note("0 2 4 1 3").scale("c:minor").s("user").partials(pure([1,0,0,0,0,.5,.5,.75]));
+_$test: note("0 2 4 1 3").scale("c:minor").s("user").partials(pure([1,0,0,0,0,0,0,1]));
+_$test: note("0 2 4 1 3").scale("c:minor").s("user").partials(pure([1,0,1,0,1,0,1,0]));
+_$test: note("0 2 4 1 3").scale("c:minor").s("user").partials(pure([0,1,0,1,0,1,0,1]));
+_$test: note("0 2 4 1 3").scale("c:minor").s("user").partials(pure([1,1,1,1,1,1,1,1]));
